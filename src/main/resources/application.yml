@@ -41,5 +41,7 @@ minecraft:
     heart-time: 600
     test-cmd: ping
     add-cmd: login whitelist
+api:
+  key: ${API_KEY:changeme-3944realms-whitelist-key}
 email:
   enable: false

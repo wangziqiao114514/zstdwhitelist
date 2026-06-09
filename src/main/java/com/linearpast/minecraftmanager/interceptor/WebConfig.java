@@ -12,6 +12,8 @@ public class WebConfig implements WebMvcConfigurer {
     private AdminInterceptor adminInterceptor;
     @Autowired
     private PlayerInterceptor playerInterceptor;
+    @Autowired
+    private ApiKeyInterceptor apiKeyInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -23,8 +25,11 @@ public class WebConfig implements WebMvcConfigurer {
                         "/admin/login/**",
                         "/api/answer/**",
                         "/api/confirm",
-                        "/api/region/findRegion"
+                        "/api/region/findRegion",
+                        "/api/whitelist/**"
                 );
+        registry.addInterceptor(apiKeyInterceptor)
+                .addPathPatterns("/api/whitelist/**");
         registry.addInterceptor(playerInterceptor)
                 .addPathPatterns(
                         "/player/**",
