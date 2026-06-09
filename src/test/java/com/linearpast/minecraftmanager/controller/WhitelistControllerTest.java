@@ -78,6 +78,17 @@ class WhitelistControllerTest {
                 .andExpect(jsonPath("$.code").value(200));
     }
 
+    @Test
+    void getWhitelist_all_shouldUseUnpaged() throws Exception {
+        Page<PlayerInfoView> page = new PageImpl<>(Collections.emptyList());
+        when(playersService.getPlayers(isNull(), isNull(), isNull(), eq((byte) 1),
+                isNull(), isNull(), eq(Pageable.unpaged()))).thenReturn(page);
+
+        mockMvc.perform(get("/api/whitelist/list").param("all", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+    }
+
     // ==================== pending ====================
 
     @Test

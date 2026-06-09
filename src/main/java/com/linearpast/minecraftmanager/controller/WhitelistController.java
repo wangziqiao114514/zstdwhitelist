@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -24,16 +25,19 @@ public class WhitelistController {
 
     /**
      * 获取白名单列表（已通过的玩家，status=1）
+     * all=true 时不分页，返回全部
      */
     @GetMapping("/list")
     public Result<?> getWhitelist(
             @RequestParam(required = false) String playerName,
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(defaultValue = "false") boolean all
     ) {
+        Pageable pageable = all ? Pageable.unpaged() : PageRequest.of(page - 1, size);
         Page<PlayerInfoView> players = playersService.getPlayers(
                 playerName, null, null, (byte) 1,
-                null, null, PageRequest.of(page - 1, size)
+                null, null, pageable
         );
         return Result.successPage(players.getContent(), players.getTotalElements());
     }
@@ -45,11 +49,13 @@ public class WhitelistController {
     public Result<?> getPending(
             @RequestParam(required = false) String playerName,
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(defaultValue = "false") boolean all
     ) {
+        Pageable pageable = all ? Pageable.unpaged() : PageRequest.of(page - 1, size);
         Page<PlayerInfoView> players = playersService.getPlayers(
                 playerName, null, null, (byte) 2,
-                null, null, PageRequest.of(page - 1, size)
+                null, null, pageable
         );
         return Result.successPage(players.getContent(), players.getTotalElements());
     }
@@ -61,11 +67,13 @@ public class WhitelistController {
     public Result<?> getRejected(
             @RequestParam(required = false) String playerName,
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(defaultValue = "false") boolean all
     ) {
+        Pageable pageable = all ? Pageable.unpaged() : PageRequest.of(page - 1, size);
         Page<PlayerInfoView> players = playersService.getPlayers(
                 playerName, null, null, (byte) 0,
-                null, null, PageRequest.of(page - 1, size)
+                null, null, pageable
         );
         return Result.successPage(players.getContent(), players.getTotalElements());
     }

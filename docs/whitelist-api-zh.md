@@ -51,7 +51,7 @@ https://your_host_url/api/whitelist
 GET /api/whitelist/list
 ```
 
-分页查询已通过审核的玩家（status=1）。
+查询玩家记录（默认 status=1 已通过）。
 
 **请求参数：**
 
@@ -60,10 +60,18 @@ GET /api/whitelist/list
 | playerName | String | 否 | — | 按玩家名筛选 |
 | page | Integer | 否 | 1 | 页码 |
 | size | Integer | 否 | 10 | 每页条数 |
+| all | Boolean | 否 | false | `true` 时忽略分页，一次性返回全部数据 |
 
+**分页查询：**
 ```bash
 curl -H "X-API-TOKEN: <token>" \
   "https://whitelist.r3944realms.top/api/whitelist/list?page=1&size=10&playerName=Steve"
+```
+
+**全部查询（不分页）：**
+```bash
+curl -H "X-API-TOKEN: <token>" \
+  "https://whitelist.r3944realms.top/api/whitelist/list?all=true"
 ```
 
 <details>
@@ -106,7 +114,7 @@ GET /api/whitelist/pending
 
 分页查询待审核的玩家（status=2）。
 
-**请求参数：** 同 `/list`。
+**请求参数：** 同 `/list`（含 `all` 参数）。
 
 ```bash
 curl -H "X-API-TOKEN: <token>" \
@@ -123,7 +131,7 @@ GET /api/whitelist/rejected
 
 分页查询已被拒绝的玩家（status=0）。
 
-**请求参数：** 同 `/list`。
+**请求参数：** 同 `/list`（含 `all` 参数）。
 
 ```bash
 curl -H "X-API-TOKEN: <token>" \

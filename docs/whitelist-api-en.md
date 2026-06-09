@@ -51,7 +51,7 @@ All endpoints return the following structure:
 GET /api/whitelist/list
 ```
 
-Returns paginated list of approved players (status=1).
+Returns player records (default: approved, status=1).
 
 **Parameters:**
 
@@ -60,12 +60,18 @@ Returns paginated list of approved players (status=1).
 | playerName | String | no | — | Filter by player name (partial match) |
 | page | Integer | no | 1 | Page number |
 | size | Integer | no | 10 | Items per page |
+| all | Boolean | no | false | When `true`, returns all records without pagination |
 
-**Response `data`:** Array of `PlayerInfo` objects.
-
+**Paginated query:**
 ```bash
 curl -H "X-API-TOKEN: <token>" \
   "https://whitelist.r3944realms.top/api/whitelist/list?page=1&size=10&playerName=Steve"
+```
+
+**All records (no pagination):**
+```bash
+curl -H "X-API-TOKEN: <token>" \
+  "https://whitelist.r3944realms.top/api/whitelist/list?all=true"
 ```
 
 <details>
@@ -108,7 +114,7 @@ GET /api/whitelist/pending
 
 Returns paginated list of players awaiting review (status=2).
 
-**Parameters:** Same as `/list`.
+**Parameters:** Same as `/list` (including `all`).
 
 ```bash
 curl -H "X-API-TOKEN: <token>" \
@@ -125,7 +131,7 @@ GET /api/whitelist/rejected
 
 Returns paginated list of rejected players (status=0).
 
-**Parameters:** Same as `/list`.
+**Parameters:** Same as `/list` (including `all`).
 
 ```bash
 curl -H "X-API-TOKEN: <token>" \
