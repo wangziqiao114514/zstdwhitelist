@@ -5,6 +5,7 @@ import com.linearpast.minecraftmanager.entity.Players;
 import com.linearpast.minecraftmanager.entity.view.PlayerInfoView;
 import com.linearpast.minecraftmanager.repository.PlayersRepository;
 import com.linearpast.minecraftmanager.repository.view.PlayerInfoViewRepository;
+import com.linearpast.minecraftmanager.service.inter.PlayerAnswersService;
 import com.linearpast.minecraftmanager.service.inter.PlayersService;
 import com.linearpast.minecraftmanager.utils.WhitelistTarget;
 import com.linearpast.minecraftmanager.utils.config.ConfigLoader;
@@ -44,6 +45,8 @@ public class PlayersServiceImpl implements PlayersService {
 	@Autowired
 	private PlayerInfoViewRepository playerInfoViewRepository;
 	@Autowired
+	private PlayerAnswersService playerAnswersService;
+	@Autowired
 	private MinecraftRconUtils rconService;
 	@Autowired
 	private JavaMailSenderImpl mailSender;
@@ -76,13 +79,18 @@ public class PlayersServiceImpl implements PlayersService {
 		if(minecraftRcon == null) return false;
 		RconResponse response = minecraftRcon.sendSync(new SelfWhiteListCommand(Target.player(byId.getPlayerName()), WhiteListModes.REMOVE));
 		if(response.getResponseId() != 0) return false;
-		this.asyncSendEmail(byId, (byte)0, true);
+		this.asyncSendEmail(byId, (byte)3, true);
+		playerAnswersService.deleteAllPlayerAnswers(byId);
 		playersRepository.deleteById(id);
 		return true;
 	}
 
 	@Override
 	public void forceDeletePlayer(List<Integer> ids) {
+		List<Players> players = playersRepository.findAllById(ids);
+		for (Players player : players) {
+			playerAnswersService.deleteAllPlayerAnswers(player);
+		}
 		playersRepository.deleteAllById(ids);
 	}
 
@@ -165,7 +173,8 @@ public class PlayersServiceImpl implements PlayersService {
 			RconResponse response = minecraftRcon.sendSync(new SelfWhiteListCommand(Target.player(players.getPlayerName()), WhiteListModes.REMOVE));
 			if (response.getResponseId() == 0) {
 				successIds.add(players.getId());
-				asyncSendEmail(players, (byte) 0, true);
+				asyncSendEmail(players, (byte) 3, true);
+				playerAnswersService.deleteAllPlayerAnswers(players);
 			}
 		});
 		playersRepository.deleteAllById(successIds);

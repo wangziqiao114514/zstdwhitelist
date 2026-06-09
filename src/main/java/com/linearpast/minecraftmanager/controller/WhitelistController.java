@@ -61,7 +61,7 @@ public class WhitelistController {
     }
 
     /**
-     * 获取被拒绝列表（status=0）
+     * 获取被拒绝列表（status=3）
      */
     @GetMapping("/rejected")
     public Result<?> getRejected(
@@ -72,7 +72,7 @@ public class WhitelistController {
     ) {
         Pageable pageable = all ? Pageable.unpaged() : PageRequest.of(page - 1, size);
         Page<PlayerInfoView> players = playersService.getPlayers(
-                playerName, null, null, (byte) 0,
+                playerName, null, null, (byte) 3,
                 null, null, pageable
         );
         return Result.successPage(players.getContent(), players.getTotalElements());
@@ -94,7 +94,7 @@ public class WhitelistController {
     @PostMapping("/reject/{id}")
     public Result<?> reject(@PathVariable Integer id, HttpSession session) {
         Operators operators = (Operators) session.getAttribute("adminAccount");
-        int code = playersService.updatePlayerStatus(id, (byte) 0, operators);
+        int code = playersService.updatePlayerStatus(id, (byte) 3, operators);
         return code > 0 ? Result.success().msg("已拒绝申请") : Result.error("操作失败，Rcon连接错误或玩家不存在");
     }
 
@@ -122,7 +122,7 @@ public class WhitelistController {
     @PostMapping("/batchReject")
     public Result<?> batchReject(@RequestBody List<Integer> ids, HttpSession session) {
         Operators operators = (Operators) session.getAttribute("adminAccount");
-        int code = playersService.updatePlayersStatus(ids, (byte) 0, operators);
+        int code = playersService.updatePlayersStatus(ids, (byte) 3, operators);
         return code > 0 ? Result.success().msg("成功处理：" + code + "/" + ids.size()) : Result.error("操作失败");
     }
 
@@ -143,7 +143,7 @@ public class WhitelistController {
         Map<String, Object> stats = new HashMap<>();
         stats.put("approved", playersService.getPlayersCountByStatus((byte) 1));
         stats.put("pending", playersService.getPlayersCountByStatus((byte) 2));
-        stats.put("rejected", playersService.getPlayersCountByStatus((byte) 0));
+        stats.put("rejected", playersService.getPlayersCountByStatus((byte) 3));
         return Result.success(stats);
     }
 

@@ -129,7 +129,7 @@ curl -H "X-API-TOKEN: <token>" \
 GET /api/whitelist/rejected
 ```
 
-分页查询已被拒绝的玩家（status=0）。
+分页查询已被拒绝的玩家（status=3）。
 
 **请求参数：** 同 `/list`（含 `all` 参数）。
 
@@ -350,9 +350,9 @@ curl -H "X-API-TOKEN: <token>" \
 
 | status | statusText |
 |--------|------------|
-| 0 | 已拒绝 |
 | 1 | 已通过 |
 | 2 | 待审核 |
+| 3 | 已拒绝 |
 
 ---
 
@@ -395,7 +395,7 @@ curl -H "X-API-TOKEN: <token>" \
 | playerName | String | Minecraft 用户名 |
 | uuid | String | Mojang 正版 UUID |
 | qq | String | QQ 号 |
-| status | Byte | 0=已拒绝, 1=已通过, 2=待审核 |
+| status | Byte | 1=已通过, 2=待审核, 3=已拒绝 |
 | description | String | 申请备注 |
 | createTime | String | 申请时间（ISO 8601） |
 | regionCode | Long | 地区邮政编码 |

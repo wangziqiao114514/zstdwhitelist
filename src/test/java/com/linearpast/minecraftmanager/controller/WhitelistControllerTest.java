@@ -107,7 +107,7 @@ class WhitelistControllerTest {
     @Test
     void getRejected_shouldReturnPage() throws Exception {
         Page<PlayerInfoView> page = new PageImpl<>(Collections.emptyList());
-        when(playersService.getPlayers(isNull(), isNull(), isNull(), eq((byte) 0),
+        when(playersService.getPlayers(isNull(), isNull(), isNull(), eq((byte) 3),
                 isNull(), isNull(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/whitelist/rejected"))
@@ -149,7 +149,7 @@ class WhitelistControllerTest {
 
     @Test
     void reject_success() throws Exception {
-        when(playersService.updatePlayerStatus(eq(1), eq((byte) 0), any(Operators.class))).thenReturn(1);
+        when(playersService.updatePlayerStatus(eq(1), eq((byte) 3), any(Operators.class))).thenReturn(1);
 
         mockMvc.perform(post("/api/whitelist/reject/1").session(adminSession))
                 .andExpect(status().isOk())
@@ -159,7 +159,7 @@ class WhitelistControllerTest {
 
     @Test
     void reject_failure() throws Exception {
-        when(playersService.updatePlayerStatus(eq(99), eq((byte) 0), any(Operators.class))).thenReturn(0);
+        when(playersService.updatePlayerStatus(eq(99), eq((byte) 3), any(Operators.class))).thenReturn(0);
 
         mockMvc.perform(post("/api/whitelist/reject/99").session(adminSession))
                 .andExpect(status().isOk())
@@ -234,7 +234,7 @@ class WhitelistControllerTest {
     @Test
     void batchReject_success() throws Exception {
         List<Integer> ids = List.of(1, 2);
-        when(playersService.updatePlayersStatus(eq(ids), eq((byte) 0), any(Operators.class))).thenReturn(2);
+        when(playersService.updatePlayersStatus(eq(ids), eq((byte) 3), any(Operators.class))).thenReturn(2);
 
         mockMvc.perform(post("/api/whitelist/batchReject")
                         .session(adminSession)
@@ -277,7 +277,7 @@ class WhitelistControllerTest {
     void getStats_shouldReturnCounts() throws Exception {
         when(playersService.getPlayersCountByStatus((byte) 1)).thenReturn(10);
         when(playersService.getPlayersCountByStatus((byte) 2)).thenReturn(5);
-        when(playersService.getPlayersCountByStatus((byte) 0)).thenReturn(3);
+        when(playersService.getPlayersCountByStatus((byte) 3)).thenReturn(3);
 
         mockMvc.perform(get("/api/whitelist/stats"))
                 .andExpect(status().isOk())
@@ -332,7 +332,7 @@ class WhitelistControllerTest {
     @Test
     void checkPlayer_rejectedStatus() throws Exception {
         Players player = new Players();
-        player.setStatus((byte) 0);
+        player.setStatus((byte) 3);
 
         when(playersService.getPlayer("RejectedGuy")).thenReturn(player);
 

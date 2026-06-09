@@ -129,7 +129,7 @@ curl -H "X-API-TOKEN: <token>" \
 GET /api/whitelist/rejected
 ```
 
-Returns paginated list of rejected players (status=0).
+Returns paginated list of rejected players (status=3).
 
 **Parameters:** Same as `/list` (including `all`).
 
@@ -364,9 +364,9 @@ curl -H "X-API-TOKEN: <token>" \
 
 | status | statusText |
 |--------|------------|
-| 0 | 已拒绝 (Rejected) |
 | 1 | 已通过 (Approved) |
 | 2 | 待审核 (Pending) |
+| 3 | 已拒绝 (Rejected) |
 
 ---
 
@@ -409,7 +409,7 @@ curl -H "X-API-TOKEN: <token>" \
 | playerName | String | Minecraft username |
 | uuid | String | Mojang account UUID |
 | qq | String | QQ number |
-| status | Byte | 0=rejected, 1=approved, 2=pending |
+| status | Byte | 1=approved, 2=pending, 3=rejected |
 | description | String | Application note |
 | createTime | String | Application timestamp (ISO 8601) |
 | regionCode | Long | Region postal code |
