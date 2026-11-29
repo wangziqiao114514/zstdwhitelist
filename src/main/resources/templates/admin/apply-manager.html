@@ -1,675 +1,400 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>申请管理</title>
-    <link rel="stylesheet" href="/layui/css/layui.css">
-    <style>
-        .operation-container {
-            margin-bottom: 10px;
-        }
-        .status-label {
-            display: inline-block;
-            padding: 0px 25px;
-            border-radius: 14px;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        .status-approved {
-            background-color: rgba(76, 175, 80, 0.15);
-            color: #2e7d32;
-        }
-        .status-pending {
-            background-color: rgba(158, 158, 158, 0.15);
-            color: #616161;
-        }
-        .status-rejected {
-            background-color: rgba(244, 67, 54, 0.15);
-            color: #c62828;
-        }
-    </style>
-</head>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('申请管理')}"></head>
 <body>
-<div class="main-wrapper">
-    <div class="content-container">
-        <div class="layui-card-header">申请管理</div>
-        <div class="layui-card-body">
-            <!-- 搜索区域 -->
-            <div class="operation-container">
-                <form class="layui-form" id="searchForm">
-                    <div class="layui-form-item">
-                        <div class="layui-inline">
-                            <label class="layui-form-label">玩家名称</label>
-                            <div class="layui-input-inline">
-                                <input type="text" id="searchPlayerName" name="playerName" placeholder="请输入玩家名称" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">qq号</label>
-                            <div class="layui-input-inline">
-                                <input type="text" id="searchQQ" name="qq" placeholder="请输入qq号" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">状态</label>
-                            <div class="layui-input-inline">
-                                <select name="status" id="searchStatus">
-                                    <option value="">全部</option>
-                                    <option value="1">已通过</option>
-                                    <option value="2">未通过</option>
-                                    <option value="3">已拒绝</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">答题分数</label>
-                            <div class="layui-input-inline" style="width: 100px;">
-                                <input type="number" id="searchMinValue" name="minValue" placeholder="最小值" class="layui-input">
-                            </div>
-                            <div class="layui-form-mid">-</div>
-                            <div class="layui-input-inline" style="width: 100px;">
-                                <input type="number" id="searchMaxValue" name="maxValue" placeholder="最大值" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <button class="layui-btn" lay-submit lay-filter="searchBtn">
-                                <i class="layui-icon layui-icon-search"></i>搜索
-                            </button>
-                            <button type="reset" class="layui-btn layui-btn-primary">
-                                <i class="layui-icon layui-icon-refresh"></i>重置
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <!-- 操作按钮区域 -->
-            <div class="operation-container" style="margin-bottom: 10px">
-                <button class="layui-btn layui-btn-normal" id="refreshPage">
-                    <i class="layui-icon layui-icon-refresh"></i>重载数据
-                </button>
-                <button class="layui-btn" id="addBtn">
-                    <i class="layui-icon layui-icon-add-1"></i>添加
-                </button>
-                <button class="layui-btn layui-btn-danger" id="batchDeleteBtn">
-                    <i class="layui-icon layui-icon-delete"></i>批量删除
-                </button>
-                <button class="layui-btn layui-btn-danger" id="forceDeleteBtn">
-                    <i class="layui-icon layui-icon-delete"></i>强制删除
-                </button>
-            </div>
-
-            <!-- 表格区域 -->
-            <table id="playersTable" lay-filter="playersTable"></table>
+<div class="shell">
+  <aside th:replace="~{fragments/layout :: side('application')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">申请管理</h1>
+        <div class="page-sub">审核玩家白名单申请</div>
+      </div>
+      <div class="toolbar">
+        <input class="input search-input" id="fPlayerName" type="text" placeholder="玩家名" aria-label="玩家名">
+        <input class="input search-input" id="fQq" type="text" placeholder="QQ 号" aria-label="QQ 号">
+        <input class="input search-input" id="fUuid" type="text" placeholder="UUID" aria-label="UUID">
+        <select class="select search-select" id="fStatus" aria-label="状态">
+          <option value="">全部状态</option>
+          <option value="1">已通过</option>
+          <option value="2">待审核</option>
+          <option value="3">已拒绝</option>
+        </select>
+        <div class="range">
+          <input class="input" id="fMin" type="number" min="0" placeholder="最低分" aria-label="最低分">
+          <span class="hint">-</span>
+          <input class="input" id="fMax" type="number" min="0" placeholder="最高分" aria-label="最高分">
         </div>
+        <button class="btn primary" id="searchBtn" type="button">搜索</button>
+        <button class="btn" id="resetBtn" type="button">重置</button>
+        <button class="btn" id="batchPassBtn" type="button" disabled>批量通过</button>
+        <button class="btn danger" id="batchDenyBtn" type="button" disabled>批量拒绝</button>
+        <button class="btn danger" id="batchDeleteBtn" type="button" disabled>批量删除</button>
+        <button class="btn danger" id="forceDeleteBtn" type="button" disabled title="只删除数据库记录，不操作服务器白名单">强制删除</button>
+      </div>
     </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">白名单申请</div>
+          <div class="card-desc" id="listDesc">加载中…</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th style="width:34px"><input type="checkbox" id="checkAll" aria-label="全选"></th>
+            <th>玩家名</th>
+            <th>QQ</th>
+            <th>UUID</th>
+            <th>状态</th>
+            <th>地区</th>
+            <th>分数</th>
+            <th>申请时间</th>
+            <th class="ta-r">操作</th>
+          </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="pager" id="pager"></div>
+    </section>
+  </main>
 </div>
 
-<!-- 添加/编辑表单 -->
-<div id="formDialog" style="display: none; padding: 20px;">
-    <form class="layui-form" id="playerForm" lay-filter="playerForm">
-        <input type="hidden" name="id">
-        <input type="hidden" name="pid">
+<style>
+  .toolbar .range { display: flex; align-items: center; gap: 6px; }
+  .table .ta-r { text-align: right; }
+  .table .uuid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--text-2); white-space: nowrap;
+  }
+  .table td .actions .btn { min-width: 48px; }
+  .table input[type="checkbox"] {
+    width: 15px; height: 15px; vertical-align: middle;
+    accent-color: var(--brand); cursor: pointer;
+  }
+  @media (min-width: 881px) {
+    .toolbar .search-input { width: 150px; }
+    .toolbar .search-select { width: 128px; }
+    .toolbar .range .input { width: 88px; }
+  }
+  @media (max-width: 880px) {
+    .toolbar .search-select { width: 100%; }
+    .toolbar .range { flex: 1 1 100%; }
+    .toolbar .range .input { flex: 1; width: auto; }
+  }
+</style>
 
-        <div class="layui-form-item">
-            <label class="layui-form-label">玩家名称</label>
-            <div class="layui-input-block">
-                <input type="text" name="playerName" required lay-verify="required" placeholder="请输入玩家名称" class="layui-input">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">玩家qq</label>
-            <div class="layui-input-block">
-                <input type="text" name="qq" required lay-verify="required" placeholder="请输入qq" class="layui-input">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">邮编地址</label>
-            <div class="layui-input-block">
-                <input type="number" name="code" id="codeInput" required readonly lay-verify="required" placeholder="" class="layui-input">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">所在地区</label>
-            <div class="layui-input-inline">
-                <select id="provinceSelect" lay-filter="province">
-                    <option value="">请选择省份</option>
-                </select>
-            </div>
-            <div class="layui-input-inline">
-                <select id="citySelect" disabled lay-filter="city">
-                    <option value="">请选择城市</option>
-                </select>
-            </div>
-            <div class="layui-input-inline">
-                <select id="districtSelect" disabled lay-filter="district">
-                    <option value="">请选择区县</option>
-                </select>
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">申请描述</label>
-            <div class="layui-input-block">
-                <textarea name="description" required lay-verify="required" placeholder="请输入描述" class="layui-textarea"></textarea>
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">申请状态</label>
-            <div class="layui-input-block">
-                <select name="status" required lay-verify="required">
-                    <option value="">请选择状态</option>
-                    <option value="1">已通过</option>
-                    <option value="2">未通过</option>
-                    <option value="3">已拒绝</option>
-                </select>
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">答题分数</label>
-            <div class="layui-input-block">
-                <input type="text" name="totalScore" required lay-verify="required" placeholder="" class="layui-input">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">创建时间</label>
-            <div class="layui-input-block">
-                <input type="text" name="createTime" class="layui-input" id="createTimePicker">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <div class="layui-input-block">
-                <button class="layui-btn" lay-submit lay-filter="formSubmit">提交</button>
-                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-            </div>
-        </div>
-    </form>
-</div>
-
-<!-- 内容详情弹窗 -->
-<div id="playerDialog" style="display: none; padding: 20px;">
-    <div class="layui-form-item">
-        <label class="layui-form-label">玩家名称</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailPlayerName" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">uuid</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailUuid" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">qq</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailQQ" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">地址</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailRegion" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">答题得分</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailScore" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">处理人用户名</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailOperatorUsername" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">处理人昵称</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailOperatorNickname" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">申请时间</label>
-        <div class="layui-input-block">
-            <input type="text" id="detailCreateTime" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">申请描述</label>
-        <div class="layui-input-block">
-            <textarea id="detailDescription" readonly class="layui-textarea" style="min-height: 200px;"></textarea>
-        </div>
-    </div>
-</div>
-
-<!-- 表格操作列 -->
-<script type="text/html" id="tableOperation">
-    <a class="layui-btn layui-btn-xs" lay-event="detail">查看</a>
-    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
-    {{# if(d.status != 1) { }}
-    <a class="layui-btn layui-btn-xs" lay-event="pass">通过</a>
-    {{# } }}
-    {{# if(d.status != 3) { }}
-    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="deny">拒绝</a>
-    {{# } }}
-    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
-</script>
-<!-- 状态列模板 -->
-<script type="text/html" id="statusTpl">
-    {{# if(d.status == 1) { }}
-    <span class="status-label status-approved">已通过</span>
-    {{# } else if(d.status == 2) { }}
-    <span class="status-label status-pending">未通过</span>
-    {{# } else if(d.status == 3) { }}
-    <span class="status-label status-rejected">已拒绝</span>
-    {{# } }}
-</script>
-
-<script type="text/html" id="activeTpl">
-    {{# if(d.emailActive) { }}
-    <span class="status-label status-approved">已激活</span>
-    {{# } else { }}
-    <span class="status-label status-rejected">未激活</span>
-    {{# } }}
-</script>
-
-<script src="/js/jquery.3.6.0.js"></script>
-<script src="/layui/layui.js"></script>
+<script th:src="@{/js/app.js}"></script>
 <script th:inline="none">
-    function initCascader() {
-        // 加载省份数据
-        $.ajax({
-            url: "/api/region/findRegion",
-            type: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({ level: 1 }),
-            success: function(data) {
-                const $province = $('#provinceSelect');
-                $province.empty().append('<option value="">请选择省份</option>');
-                data.data.forEach(region => {
-                    $province.append($('<option></option>').val(region.code).text(region.name));
-                });
-                layui.form.render('select'); // 重新渲染下拉框
-            },
-            error: function() {
-                console.error('省份数据加载失败');
-            }
-        });
+(function () {
+  'use strict';
+
+  var $ = UI.$, $$ = UI.$$;
+  var api = UI.api, esc = UI.esc, toast = UI.toast, fmtDate = UI.fmtDate;
+  var renderPager = UI.renderPager, openModal = UI.openModal, confirmBox = UI.confirmBox;
+
+  var state = { page: 1, size: 10, total: 0, list: [] };
+
+  var FILTERS = {
+    playerName: '#fPlayerName',
+    qq: '#fQq',
+    uuid: '#fUuid',
+    status: '#fStatus',
+    minValue: '#fMin',
+    maxValue: '#fMax'
+  };
+
+  function filters() {
+    var out = {};
+    Object.keys(FILTERS).forEach(function (k) {
+      out[k] = ($(FILTERS[k]).value || '').trim();
+    });
+    return out;
+  }
+
+  function selectedIds() {
+    return $$('#rows .row-check:checked').map(function (c) { return Number(c.dataset.id); });
+  }
+
+  function batchButtons() {
+    return ['#batchPassBtn', '#batchDenyBtn', '#batchDeleteBtn', '#forceDeleteBtn'];
+  }
+
+  function updateSelection() {
+    var ids = selectedIds();
+    batchButtons().forEach(function (sel) { $(sel).disabled = ids.length === 0; });
+
+    var boxes = $$('#rows .row-check');
+    var all = $('#checkAll');
+    all.checked = boxes.length > 0 && boxes.every(function (c) { return c.checked; });
+    all.indeterminate = !all.checked && boxes.some(function (c) { return c.checked; });
+
+    $('#listDesc').textContent = '共 ' + state.total + ' 条' +
+      (ids.length ? ' · 已选 ' + ids.length + ' 条' : '');
+  }
+
+  function statusControls(row) {
+    var pass = '<button class="btn sm" data-act="pass" data-id="' + row.id + '"' +
+      (row.status === 1 ? ' disabled title="该申请已通过"' : '') + '>通过</button>';
+    var deny = '<button class="btn sm danger" data-act="deny" data-id="' + row.id + '"' +
+      (row.status === 3 ? ' disabled title="该申请已拒绝"' : '') + '>拒绝</button>';
+    var edit = '<button class="btn sm" data-act="edit" data-id="' + row.id + '">编辑</button>';
+    var del = '<button class="btn sm danger" data-act="delete" data-id="' + row.id + '">删除</button>';
+    return '<div class="actions">' + pass + deny + edit + del + '</div>';
+  }
+
+  function renderRows() {
+    var rows = $('#rows');
+    if (!state.list.length) {
+      rows.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="ico">◍</div>' +
+        '<p>暂无申请记录</p></div></td></tr>';
+      return;
     }
-    layui.form.on('select(province)', function(data){
-        loadRegion(data.value, '#citySelect', '#districtSelect');
-        $('#codeInput').val(data.value);
-    });
-    layui.form.on('select(city)', function(data){
-        loadRegion(data.value, '#districtSelect', null);
-        $('#codeInput').val(data.value);
-    });
-    layui.form.on('select(district)', function(data){
-        $('#codeInput').val(data.value);
-    });
-    function loadRegion(code, currentSelector, nextSelector) {
-        if (!code) return;
+    rows.innerHTML = state.list.map(function (r) {
+      var score = (r.totalScore === null || r.totalScore === undefined) ? '—' : r.totalScore;
+      return '<tr>' +
+        '<td><input type="checkbox" class="row-check" data-id="' + r.id + '" aria-label="选择该行"></td>' +
+        '<td>' + esc(r.playerName || '—') + '</td>' +
+        '<td class="num">' + esc(r.qq || '—') + '</td>' +
+        '<td class="uuid">' + esc(r.uuid || '—') + '</td>' +
+        '<td>' + UI.badge(r.status) + '</td>' +
+        '<td>' + esc(r.regionFullName || '无数据') + '</td>' +
+        '<td class="num">' + esc(score) + '</td>' +
+        '<td class="num">' + fmtDate(r.createTime) + '</td>' +
+        '<td>' + statusControls(r) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
 
-        $.ajax({
-            url: "/api/region/findRegion",
-            type: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({ parentCode: code }),
-            success: function(data) {
-                const $current = $(currentSelector);
-                let $next = nextSelector ? $(nextSelector) : null;
+  async function load(page) {
+    if (page) state.page = page;
+    var rows = $('#rows');
+    $('#listDesc').textContent = '加载中…';
+    rows.innerHTML = '<tr><td colspan="9"><div class="empty"><p>加载中…</p></div></td></tr>';
 
-                // 清空当前选项并添加默认
-                $current.empty().append(`<option value="">${nextSelector ? '请选择城市' : '请选择区县'}</option>`);
+    try {
+      var res = await api('/api/player/getApply', {
+        method: 'POST',
+        query: Object.assign(filters(), { page: state.page, size: state.size })
+      });
+      state.list = res.data || [];
+      state.total = res.count || 0;
 
-                // 填充数据
-                data.data.forEach(region => {
-                    $current.append($('<option></option>').val(region.code).text(region.name));
-                });
+      var pages = Math.max(1, Math.ceil(state.total / state.size));
+      if (!state.list.length && state.total > 0 && state.page > pages) {
+        state.page = pages;
+        return load();
+      }
 
-                // 启用当前下拉
-                $current.prop('disabled', false);
-
-                // 处理下级区域
-                if ($next) {
-                    $next.empty().append('<option value="">请选择</option>')
-                        .prop('disabled', true); // 禁用下级
-                }
-
-                // 重置更下级区域
-                if (nextSelector && $(nextSelector).next('select[id$="Select"]').length) {
-                    $(nextSelector).nextAll('select[id$="Select"]').each(function() {
-                        $(this).empty().append('<option value="">请选择</option>')
-                            .prop('disabled', true);
-                    });
-                }
-
-                layui.form.render('select'); // 重新渲染下拉框
-            },
-            error: function() {
-                console.error('区域数据加载失败');
-            }
-        });
+      renderRows();
+      renderPager($('#pager'), { page: state.page, size: state.size, total: state.total }, function (p) {
+        load(p);
+      });
+      updateSelection();
+    } catch (e) {
+      state.list = [];
+      state.total = 0;
+      rows.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="ico">!</div>' +
+        '<p>加载失败，请稍后重试</p></div></td></tr>';
+      $('#pager').innerHTML = '';
+      updateSelection();
+      $('#listDesc').textContent = '加载失败';
     }
-    layui.use(['table', 'form', 'layer', 'jquery'], function () {
-        var table = layui.table;
-        var form = layui.form;
-        var layer = layui.layer;
-        var laydate = layui.laydate;
-        var $ = layui.jquery;
+  }
 
-        initCascader();
+  async function changeStatus(row, status) {
+    try {
+      await api('/api/player/changeStatus', {
+        method: 'POST',
+        body: { id: row.id, status: status }
+      });
+      toast(status === 1 ? '已通过' : '已拒绝', 'ok');
+      load();
+    } catch (e) { /* UI.api 已弹出错误提示 */ }
+  }
 
-        // 初始化表格
-        var tableIns = table.render({
-            elem: '#playersTable',
-            url: '/api/player/getApply',
-            method: 'post',
-            page: true,
-            request: {
-                pageName: 'page',
-                limitName: 'size'
-            },
-            response: {
-                statusName: 'code',
-                statusCode: 200,
-                countName: 'count',
-                dataName: 'data'
-            },
-            cols: [[
-                {type: 'checkbox', fixed: 'left', width: 50},
-                {field: 'id', title: 'ID', width: 60, sort: true},
-                {field: 'playerName', title: '玩家名称', width: 140, sort: true},
-                {field: 'uuid', title: '玩家uuid', width: 300},
-                {field: 'regionFullName', title: '玩家住址', width: 180, templet: function (d) {
-                        return (d.regionFullName == null ? '无数据' : d.regionFullName);
-                    }},
-                {field: 'qq', title: 'qq号', width: 130, sort: true},
-                {field: 'totalScore', title: '分数', width: 80, sort: true},
-                {field: 'createTime', title: '申请时间', width: 160, sort: true, templet: function(d){
-                        return (d.createTime === null ? '无数据' : (new Date(d.createTime).toLocaleString()))
-                    }},
-                {field: 'emailActive', title: '激活', width: 120, sort: true, templet: '#activeTpl'},
-                {field: 'status', title: '状态', width: 120, sort: true, templet: '#statusTpl'},
-                {fixed: 'right', title: '操作', width: 280, align: 'center', toolbar: '#tableOperation'}
-            ]],
-            initSort: {
-                field: 'createTime',
-                type: 'asc'
-            }
-        });
-
-        // 搜索按钮点击事件
-        form.on('submit(searchBtn)', function (data) {
-            // 获取表单数据
-            var searchParams = {
-                playerName: data.field.playerName || null,
-                qq: data.field.qq || null,
-                uuid: data.field.uuid || null,
-                status: data.field.status || null,
-                minValue: data.field.minValue || null,
-                maxValue: data.field.maxValue || null
-            };
-
-            // 重载表格数据
-            tableIns.reload({
-                where: searchParams,
-                page: {curr: 1}
-            });
-            return false;
-        });
-
-        // 添加按钮点击事件
-        $('#addBtn').click(function () {
-            initCascader()
-            $('citySelect').empty().prop('disabled', true)
-            $('districtSelect').empty().prop('disabled', true)
-            form.val('playerForm', {
-                "id": null,
-                "pid": null,
-                "playerName": null,
-                "uuid": null,
-                "qq": null,
-                "code": 110000,
-                "description": null,
-                "totalScore": null,
-                "createTime": null,
-                "status": null,
-            });
-            layer.open({
-                title: '添加白名单用户',
-                type: 1,
-                area: ['800px', '650px'],
-                content: $('#formDialog')
-            });
-            laydate.render({
-                elem: "#createTimePicker",
-                type: "datetime",
-                format: "yyyy-MM-dd HH:mm:ss"
-            });
-        });
-
-        $('#batchDeleteBtn').click(function () {
-            var checkStatus = table.checkStatus('playersTable');
-            var data = checkStatus.data;
-            if (data.length === 0) {
-                layer.msg('请选择要删除的玩家');
-                return;
-            }
-            var loadIndex = layer.msg('处理中...', { icon: 16, shade: 0.3, time: 0 });
-
-            layer.confirm('确定要删除选中的玩家吗？', function (index) {
-                var ids = data.map(function (item) {
-                    return item.id;
-                });
-                $.ajax({
-                    url: '/api/player/batchDelete',
-                    type: 'delete',
-                    contentType: 'application/json',
-                    data: JSON.stringify(ids),
-                    complete: function () {
-                        layer.close(loadIndex);
-                    },
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('删除成功');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '删除失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('删除失败');
-                    }
-                });
-                layer.close(index);
-            });
-        });
-
-        $('#forceDeleteBtn').click(function () {
-            var checkStatus = table.checkStatus('playersTable');
-            var data = checkStatus.data;
-            if (data.length === 0) {
-                layer.msg('请选择要删除的玩家');
-                return;
-            }
-            var loadIndex = layer.msg('处理中...', { icon: 16, shade: 0.3, time: 0 });
-
-            layer.confirm('确定要删除选中的玩家吗？', function (index) {
-                var ids = data.map(function (item) {
-                    return item.id;
-                });
-                $.ajax({
-                    url: '/api/player/forceDelete',
-                    type: 'delete',
-                    contentType: 'application/json',
-                    data: JSON.stringify(ids),
-                    complete: function () {
-                        layer.close(loadIndex);
-                    },
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('删除成功');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '删除失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('删除失败');
-                    }
-                });
-                layer.close(index);
-            });
-        });
-
-        $('#refreshPage').click(function () {
-            var searchParams = {
-                playerName: $('#searchPlayerName').val() || null,
-                qq: $('#searchQQ').val() || null,
-                uuid: null,
-                status: $('#searchStatus').val() || null,
-                minValue: $('#searchMinValue').val() || null,
-                maxValue: $('#searchMaxValue').val() || null
-            };
-            tableIns.reload({
-                where: searchParams,
-                page: {curr: tableIns.config.page.curr}
-            });
-        })
-
-        // 表格工具栏事件
-        table.on('tool(playersTable)', function (obj) {
-            var data = obj.data;
-
-            if (obj.event === 'detail') {
-                // 显示通知详情
-                $('#detailPlayerName').val(data.playerName);
-                $('#detailUuid').val(data.uuid);
-                $('#detailQQ').val(data.qq);
-                $('#detailRegion').val(data.regionFullName);
-                $('#detailScore').val(data.totalScore);
-                $('#detailOperatorUsername').val(data.operatorUsername);
-                $('#detailOperatorNickname').val(data.operatorNickname);
-                $('#detailCreateTime').val(data.createTime?.replace('T'," "));
-                $('#detailDescription').val(data.description);
-                layer.open({
-                    title: '玩家申请详情',
-                    type: 1,
-                    area: ['600px', '500px'],
-                    content: $('#playerDialog')
-                });
-            } else if (obj.event === 'edit') {
-                initCascader()
-                $('citySelect').empty().prop('disabled', true)
-                $('districtSelect').empty().prop('disabled', true)
-                const formattedTime = data.createTime?.slice(0, 19);
-                form.val('playerForm', {
-                    "id": data.id,
-                    "pid": data.operatorId,
-                    "playerName": data.playerName,
-                    "uuid": data.uuid,
-                    "qq": data.qq,
-                    "code": data.regionCode,
-                    "description": data.description,
-                    "totalScore": data.totalScore,
-                    "createTime": data.createTime,
-                    "status": data.status
-                });
-                layer.open({
-                    title: '编辑',
-                    type: 1,
-                    area: ['800px', '650px'],
-                    content: $('#formDialog')
-                });
-                laydate.render({
-                    elem: "#createTimePicker",
-                    type: "datetime",
-                    format: "yyyy-MM-dd HH:mm:ss",
-                    value: formattedTime?.replace("T", " ") // Layui 要求空格
-                });
-            } else if (obj.event === 'pass'){
-                $.ajax({
-                    url: '/api/player/changeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({id: data.id, status: 1}),
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('已通过');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-            } else if (obj.event === 'deny'){
-                $.ajax({
-                    url: '/api/player/changeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({id: data.id, status: 3}),
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('已拒绝');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-            } else if (obj.event === 'delete') {
-                layer.confirm('确定要删除该白名单玩家吗？', function (index) {
-                    $.ajax({
-                        url: '/api/player/delete/' + data.id,
-                        type: 'delete',
-                        success: function (res) {
-                            if (res.code === 200) {
-                                layer.msg('删除成功');
-                                tableIns.reload();
-                            } else {
-                                layer.msg(res.msg || '删除失败');
-                            }
-                        },
-                        error: function () {
-                            layer.msg('删除失败');
-                        }
-                    });
-                    layer.close(index);
-                });
-            }
-        });
-
-        // 表单提交事件
-        form.on('submit(formSubmit)', function (data) {
-            $.ajax({
-                url: '/api/player/save',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(data.field),
-                success: function (res) {
-                    if (res.code === 200) {
-                        layer.msg('操作成功');
-                        layer.closeAll();
-                        tableIns.reload();
-                    } else {
-                        layer.msg(res.msg || '操作失败');
-                    }
-                },
-                error: function () {
-                    layer.msg('操作失败');
-                }
-            });
-            return false;
-        });
+  function deny(row) {
+    confirmBox('确定拒绝玩家「' + (row.playerName || row.id) + '」的申请吗？', async function () {
+      await changeStatus(row, 3);
     });
+  }
+
+  function remove(row) {
+    confirmBox('确定删除玩家「' + (row.playerName || row.id) + '」吗？将先尝试移出服务器白名单。', async function () {
+      try {
+        await api('/api/player/delete/' + row.id, { method: 'DELETE' });
+        toast('删除成功', 'ok');
+        load();
+      } catch (e) { /* UI.api 已弹出错误提示 */ }
+    });
+  }
+
+  function batchStatus(status) {
+    var ids = selectedIds();
+    if (!ids.length) { toast('请先选择玩家', 'bad'); return; }
+    confirmBox('确定将选中的 ' + ids.length + ' 名玩家批量' + (status === 1 ? '通过' : '拒绝') + '吗？', async function () {
+      try {
+        var res = await api('/api/player/batchChangeStatus', {
+          method: 'POST',
+          body: { ids: ids, status: status }
+        });
+        toast(res.msg || '操作成功', 'ok');
+        load();
+      } catch (e) { /* UI.api 已弹出错误提示 */ }
+    });
+  }
+
+  function batchDelete(force) {
+    var ids = selectedIds();
+    if (!ids.length) { toast('请先选择玩家', 'bad'); return; }
+    var msg = force
+      ? '确定强制删除选中的 ' + ids.length + ' 名玩家吗？只删除数据库记录，不会操作服务器白名单。'
+      : '确定删除选中的 ' + ids.length + ' 名玩家吗？将逐条尝试移出服务器白名单。';
+    confirmBox(msg, async function () {
+      try {
+        var res = await api(force ? '/api/player/forceDelete' : '/api/player/batchDelete', {
+          method: 'DELETE',
+          body: ids
+        });
+        toast(res.msg || '删除成功', 'ok');
+        load();
+      } catch (e) { /* UI.api 已弹出错误提示 */ }
+    });
+  }
+
+  function statusOptions(cur) {
+    var items = [{ v: 1, t: '已通过' }, { v: 2, t: '待审核' }, { v: 3, t: '已拒绝' }];
+    return items.map(function (it) {
+      return '<option value="' + it.v + '"' + (Number(cur) === it.v ? ' selected' : '') + '>' +
+        it.t + '</option>';
+    }).join('');
+  }
+
+  function toInputTime(v) {
+    if (!v) return '';
+    var s = String(v);
+    if (s.indexOf('T') === 10 && s.length >= 19) return s.slice(0, 19);
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' +
+      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function openEdit(row) {
+    var html =
+      '<div class="form-grid">' +
+        '<div class="field"><label>玩家名称</label>' +
+          '<input class="input" name="playerName" type="text" value="' + esc(row.playerName) + '" placeholder="请输入玩家名称"></div>' +
+        '<div class="field"><label>玩家 QQ</label>' +
+          '<input class="input" name="qq" type="text" value="' + esc(row.qq) + '" placeholder="请输入 QQ 号"></div>' +
+        '<div class="field"><label>地区编码</label>' +
+          '<input class="input" name="code" type="number" value="' + esc(row.regionCode) + '" placeholder="如 110000">' +
+          '<div class="hint">行政区划代码，省 / 市 / 区县均可</div></div>' +
+        '<div class="field"><label>申请时间</label>' +
+          '<input class="input" name="createTime" type="datetime-local" step="1" value="' + esc(toInputTime(row.createTime)) + '">' +
+          '<div class="hint">按 年-月-日 时:分:秒 提交</div></div>' +
+        '<div class="field"><label>申请状态</label>' +
+          '<select class="select" name="status">' + statusOptions(row.status) + '</select></div>' +
+        '<div class="field" style="grid-column:1/-1"><label>申请描述</label>' +
+          '<textarea class="textarea" name="description" rows="4" placeholder="请输入申请描述">' + esc(row.description) + '</textarea></div>' +
+      '</div>';
+
+    openModal({
+      title: '编辑申请',
+      wide: true,
+      okText: '保存',
+      html: html,
+      onOk: async function (mask) {
+        var get = function (n) { return mask.querySelector('[name="' + n + '"]').value.trim(); };
+        var playerName = get('playerName');
+        var qq = get('qq');
+        var code = get('code');
+        var rawTime = get('createTime');
+        var status = get('status');
+        var description = get('description');
+
+        if (!playerName) { toast('请填写玩家名称', 'bad'); return false; }
+        if (!qq) { toast('请填写玩家 QQ', 'bad'); return false; }
+        if (!code || isNaN(Number(code))) { toast('请填写正确的地区编码', 'bad'); return false; }
+        if (!status) { toast('请选择申请状态', 'bad'); return false; }
+        if (!description) { toast('请填写申请描述', 'bad'); return false; }
+
+        var t = rawTime.replace('T', ' ');
+        if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(t)) {
+          toast('请填写完整的申请时间', 'bad');
+          return false;
+        }
+        if (t.length === 16) t += ':00';
+
+        try {
+          await api('/api/player/save', {
+            method: 'POST',
+            body: {
+              id: row.id,
+              playerName: playerName,
+              qq: qq,
+              code: Number(code),
+              createTime: t,
+              status: Number(status),
+              description: description
+            }
+          });
+          toast('操作成功', 'ok');
+          load(state.page);
+        } catch (e) {
+          return false;
+        }
+      }
+    });
+  }
+
+  $('#rows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = state.list.filter(function (r) { return String(r.id) === btn.dataset.id; })[0];
+    if (!row) return;
+    var act = btn.dataset.act;
+    if (act === 'pass') changeStatus(row, 1);
+    else if (act === 'deny') deny(row);
+    else if (act === 'edit') openEdit(row);
+    else if (act === 'delete') remove(row);
+  });
+
+  $('#rows').addEventListener('change', function (e) {
+    if (e.target.classList.contains('row-check')) updateSelection();
+  });
+
+  $('#checkAll').addEventListener('change', function () {
+    var checked = this.checked;
+    $$('#rows .row-check').forEach(function (c) { c.checked = checked; });
+    updateSelection();
+  });
+
+  $('#searchBtn').addEventListener('click', function () { load(1); });
+  $('#resetBtn').addEventListener('click', function () {
+    Object.keys(FILTERS).forEach(function (k) { $(FILTERS[k]).value = ''; });
+    load(1);
+  });
+  ['#fPlayerName', '#fQq', '#fUuid', '#fMin', '#fMax'].forEach(function (sel) {
+    $(sel).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); load(1); }
+    });
+  });
+
+  $('#batchPassBtn').addEventListener('click', function () { batchStatus(1); });
+  $('#batchDenyBtn').addEventListener('click', function () { batchStatus(3); });
+  $('#batchDeleteBtn').addEventListener('click', function () { batchDelete(false); });
+  $('#forceDeleteBtn').addEventListener('click', function () { batchDelete(true); });
+
+  load(1);
+})();
 </script>
 </body>
 </html>

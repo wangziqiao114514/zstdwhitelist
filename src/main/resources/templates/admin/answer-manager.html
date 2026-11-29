@@ -1,642 +1,614 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>答题详情</title>
-    <link rel="stylesheet" href="/layui/css/layui.css">
-    <style>
-        .operation-container {
-            margin-bottom: 10px;
-        }
-        .status-label {
-            display: inline-block;
-            padding: 0px 25px;
-            border-radius: 14px;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        .status-approved {
-            background-color: rgba(76, 175, 80, 0.15);
-            color: #2e7d32;
-        }
-        .status-pending {
-            background-color: rgba(158, 158, 158, 0.15);
-            color: #616161;
-        }
-        .status-rejected {
-            background-color: rgba(244, 67, 54, 0.15);
-            color: #c62828;
-        }
-        .flex-score {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .flex-score input {
-            display: inline-block;
-            width: 80px;
-            block-size: auto;
-            flex: 0 1 auto;
-            font-size: 14px;
-            box-sizing: border-box;
-        }
-    </style>
-</head>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('答题评审')}"></head>
 <body>
-<div class="main-wrapper">
-    <div class="content-container">
-        <div class="layui-card-header">答题详情</div>
-        <div class="layui-card-body">
-            <!-- 搜索区域 -->
-            <div class="operation-container">
-                <form class="layui-form" id="searchForm">
-                    <div class="layui-form-item">
-                        <div class="layui-inline">
-                            <label class="layui-form-label">玩家名称</label>
-                            <div class="layui-input-inline">
-                                <input type="text" id="searchPlayerName" name="playerName" placeholder="请输入玩家名称" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">qq号</label>
-                            <div class="layui-input-inline">
-                                <input type="text" id="searchQQ" name="qq" placeholder="请输入qq号" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">状态</label>
-                            <div class="layui-input-inline">
-                                <select name="status" id="searchStatus">
-                                    <option value="">全部</option>
-                                    <option value="1">已通过</option>
-                                    <option value="2">未通过</option>
-                                    <option value="3">已拒绝</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <label class="layui-form-label">答题分数</label>
-                            <div class="layui-input-inline" style="width: 100px;">
-                                <input type="number" id="searchMinValue" name="minValue" placeholder="最小值" class="layui-input">
-                            </div>
-                            <div class="layui-form-mid">-</div>
-                            <div class="layui-input-inline" style="width: 100px;">
-                                <input type="number" id="searchMaxValue" name="maxValue" placeholder="最大值" class="layui-input">
-                            </div>
-                        </div>
-                        <div class="layui-inline">
-                            <button class="layui-btn" lay-submit lay-filter="searchBtn">
-                                <i class="layui-icon layui-icon-search"></i>搜索
-                            </button>
-                            <button type="reset" class="layui-btn layui-btn-primary">
-                                <i class="layui-icon layui-icon-refresh"></i>重置
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <!-- 操作按钮区域 -->
-            <div class="operation-container" style="margin-bottom: 10px">
-                <button class="layui-btn layui-btn-normal" id="refreshPage">
-                    <i class="layui-icon layui-icon-refresh"></i>重载数据
-                </button>
-                <button class="layui-btn" id="batchPassBtn">
-                    <i class="layui-icon layui-icon-success"></i>批量通过
-                </button>
-                <button class="layui-btn layui-btn-danger" id="batchDenyBtn">
-                    <i class="layui-icon layui-icon-error"></i>批量拒绝
-                </button>
-            </div>
-
-            <!-- 表格区域 -->
-            <table id="playersTable" lay-filter="playersTable"></table>
-        </div>
+<div class="shell">
+  <aside th:replace="~{fragments/layout :: side('answers')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">答题评审</h1>
+        <div class="page-sub">查看玩家作答、批阅文本题并调整得分</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" id="refreshBtn">重载数据</button>
+        <button type="button" class="btn" id="batchPassBtn" disabled>批量通过</button>
+        <button type="button" class="btn danger" id="batchDenyBtn" disabled>批量拒绝</button>
+      </div>
     </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">筛选条件</div>
+          <div class="card-desc">按玩家名称、QQ 号、申请状态与答题分数区间筛选</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn" id="resetBtn">重置</button>
+          <button type="button" class="btn primary" id="searchBtn">搜索</button>
+        </div>
+      </div>
+      <form id="filterForm" class="form-grid" autocomplete="off">
+        <div class="field">
+          <label for="fPlayerName">玩家名称</label>
+          <input class="input" id="fPlayerName" placeholder="请输入玩家名称">
+        </div>
+        <div class="field">
+          <label for="fQq">QQ 号</label>
+          <input class="input" id="fQq" placeholder="请输入 QQ 号">
+        </div>
+        <div class="field">
+          <label for="fStatus">状态</label>
+          <select class="select" id="fStatus">
+            <option value="">全部</option>
+            <option value="1">已通过</option>
+            <option value="2">待审核</option>
+            <option value="3">已拒绝</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>答题分数</label>
+          <div class="toolbar">
+            <input class="input" id="fMin" type="number" min="0" step="1" placeholder="最小值"
+                   style="flex:1;width:auto;min-width:0">
+            <span class="hint">至</span>
+            <input class="input" id="fMax" type="number" min="0" step="1" placeholder="最大值"
+                   style="flex:1;width:auto;min-width:0">
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">答题记录</div>
+          <div class="card-desc">共 <span id="totalCount">0</span> 名玩家 · 点「展开」查看逐题作答</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th style="width:40px"><input type="checkbox" id="checkAll" aria-label="全选"></th>
+            <th>ID</th>
+            <th>玩家名称</th>
+            <th>QQ</th>
+            <th>答题分数</th>
+            <th>激活</th>
+            <th>批阅</th>
+            <th>状态</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyBox" hidden>
+        <div class="ico">◎</div>
+        <p>没有符合条件的答题记录。</p>
+      </div>
+
+      <div class="pager" id="pager"></div>
+    </section>
+  </main>
 </div>
 
-<!-- 添加/编辑表单 -->
-<div id="formDialog" style="display: none; padding: 20px;">
-    <form class="layui-form" id="playerForm" lay-filter="playerForm">
-        <input type="hidden" name="id" id="id">
-        <div class="layui-form-item">
-            <label class="layui-form-label">玩家名称</label>
-            <div class="layui-input-block">
-                <input type="text" id="playerName" name="playerName" required lay-verify="required" placeholder="请输入玩家名称" class="layui-input">
-            </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">玩家qq</label>
-            <div class="layui-input-block">
-                <input type="text" id="qq" name="qq" required lay-verify="required" placeholder="请输入qq" class="layui-input">
-            </div>
-        </div>
-        <div class="row" id="questionContainer"></div>
-        <div class="layui-form-item">
-            <div class="layui-input-block">
-                <button class="layui-btn" lay-submit lay-filter="formSubmit">提交</button>
-                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-            </div>
-        </div>
-    </form>
-</div>
-
-<!-- 表格操作列 -->
-<script type="text/html" id="tableOperation">
-    <a class="layui-btn layui-btn-xs" lay-event="detailEdit">批阅</a>
-    {{# if(d.status != 1) { }}
-    <a class="layui-btn layui-btn-xs" lay-event="pass">通过</a>
-    {{# } }}
-    {{# if(d.status != 3) { }}
-    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="deny">拒绝</a>
-    {{# } }}
-    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
-</script>
-<!-- 状态列模板 -->
-<script type="text/html" id="statusTpl">
-    {{# if(d.status == 1) { }}
-    <span class="status-label status-approved">已通过</span>
-    {{# } else if(d.status == 2) { }}
-    <span class="status-label status-pending">未通过</span>
-    {{# } else if(d.status == 3) { }}
-    <span class="status-label status-rejected">已拒绝</span>
-    {{# } }}
-</script>
-<script type="text/html" id="activeTpl">
-    {{# if(d.active) { }}
-    <span class="status-label status-approved">已激活</span>
-    {{# } else { }}
-    <span class="status-label status-rejected">未激活</span>
-    {{# } }}
-</script>
-<script type="text/html" id="readStatusTpl">
-    {{# if(d.readStatus) { }}
-    <span class="status-label status-approved">已批阅</span>
-    {{# } else { }}
-    <span class="status-label status-rejected">未批阅</span>
-    {{# } }}
-</script>
-
-<script id="questionData" type="text/html">
-    <div>
-        {{# if(d.optionAnswers != null) { }}
-        <div class="layui-collapse" lay-accordion>
-            <div class="layui-colla-item">
-                <h2 class="layui-colla-title text-primary">一、选择题 (左侧为标准答案)
-                    <i class="layui-icon layui-colla-icon"></i>
-                </h2>
-                <div class="layui-colla-content">
-                    <div id="optionContainer"></div>
-                </div>
-            </div>
-        </div>
-        {{# } }}
-
-        {{# if(d.blankAnswers != null) { }}
-        <div class="layui-collapse" lay-accordion>
-            <div class="layui-colla-item">
-                <h2 class="layui-colla-title text-primary">二、填空题 (${}内为标准答案})
-                    <i class="layui-icon layui-colla-icon"></i>
-                </h2>
-                <div class="layui-colla-content">
-                    <div id="blankContainer"></div>
-                </div>
-            </div>
-        </div>
-        {{# } }}
-
-        {{# if(d.textAnswers != null) { }}
-        <div class="layui-collapse" lay-accordion>
-            <div class="layui-colla-item">
-                <h2 class="layui-colla-title text-primary">三、简答题 (无标准答案)
-                    <i class="layui-icon layui-colla-icon"></i>
-                </h2>
-                <div class="layui-colla-content">
-                    <div id="textareaContainer"></div>
-                </div>
-            </div>
-        </div>
-        {{# } }}
-    </div>
-</script>
-
-<script id="optionTpl" type="text/html">
-    {{# for(let i = 0; i < d.optionAnswers.length; i++) { }}
-    <div class="layui-colla-item form-label" style="padding: 20px;">
-        <input type="hidden" class="question-id" value="{{d.optionAnswers[i].questions.id}}">
-        <span style="font-size: medium">{{(i+1) + '. ' + d.optionAnswers[i].questions.title}}</span>
-        {{# const options = JSON.parse(d.optionAnswers[i].questions.options) }}
-        {{# const answers = JSON.parse(d.optionAnswers[i].answer) }}
-        {{# for(let j = 0; j < options[0].length; j++) { }}
-        <div class="layui-form-item" style="position: relative; margin-bottom: 10px">
-            <!--标准答案-->
-            <div class="layui-input-inline" style="width: 40px; text-align: center;">
-                {{# if(options[1][j]) { }}
-                <input type="checkbox" class="option-checkbox" checked disabled>
-                {{# } else { }}
-                <input type="checkbox" class="option-checkbox" disabled>
-                {{# } }}
-            </div>
-            <!--玩家答案-->
-            <div class="layui-input-inline" style="width: 40px; text-align: center;">
-                {{# if(answers[j] === options[1][j] && answers[j]) { }}
-                <!--正确选项 正确答案-->
-                <input type="checkbox" class="option-checkbox" checked disabled>
-                {{# } else if(answers[j] === options[1][j] && !answers[j]) { }}
-                <!--错误选项 正确答案-->
-                <input type="checkbox" class="option-checkbox" disabled>
-                {{# } else if(answers[j] != options[1][j] && answers[j]) { }}
-                <!--错误选项 错误答案-->
-                <input type="checkbox" class="option-checkbox" checked disabled>
-                {{# } else { }}
-                <!--正确选项 错误答案-->
-                <input type="checkbox" class="option-checkbox" disabled>
-                {{# } }}
-            </div>
-            <div class="layui-input-inline" style="width: 80%">
-                <input type="text" class="layui-input option-input" readOnly value="{{options[0][j]}}">
-            </div>
-        </div>
-        {{# } }}
-        <div class="layui-form-item flex-score">
-            <span>得分：</span>
-            <input type="number" class="layui-input current-score" value="{{d.optionAnswers[i].score}}">
-            <span>{{'/' + d.optionAnswers[i].questions.score}}</span>
-        </div>
-    </div>
-    {{# } }}
-</script>
-<script id="blankTpl" type="text/html">
-    {{# for(let i = 0; i < d.blankAnswers.length; i++) { }}
-    <div class="layui-colla-item form-label" style="text-align: left; padding: 20px; width: 100%;">
-        <input type="hidden" class="question-id" value="{{d.blankAnswers[i].questions.id}}">
-        <span style="font-size: medium">{{(i+1) + '. ' + d.blankAnswers[i].questions.title}}</span>
-        {{# const answers = JSON.parse(d.blankAnswers[i].answer) }}
-        <div class="layui-form-item">
-            <span>标准答案</span>
-            <textarea class="layui-textarea" style="width: 100%" rows="3" readonly>{{d.blankAnswers[i].questions.options}}</textarea>
-            {{# for(let j = 0; j < answers.length; j++) { }}
-            <span>{{'玩家第' + (j+1) + '个答案'}}</span>
-            <input type="text" class="layui-input blank-answer" value="{{answers[j]}}" readonly>
-            {{# } }}
-        </div>
-        <div class="layui-form-item flex-score">
-            <span>得分：</span>
-            <input type="number" class="layui-input current-score" value="{{d.blankAnswers[i].score}}">
-            <span>{{'/' + d.blankAnswers[i].questions.score}}</span>
-        </div>
-    </div>
-    {{# } }}
-</script>
-<script id="textareaTpl" type="text/html">
-    {{# for(let i = 0; i < d.textAnswers.length; i++) { }}
-    <div class="layui-colla-item form-label" style="text-align: left; padding: 20px; width: 100%;">
-        <input type="hidden" class="question-id" value="{{d.textAnswers[i].questions.id}}">
-        <span style="font-size: medium">{{(i+1) + '. ' + d.textAnswers[i].questions.title}}</span>
-        <div class="layui-form-item">
-            <textarea class="layui-textarea" style="width: 100%" rows="3" readonly>{{d.textAnswers[i].answer}}</textarea>
-        </div>
-        <div class="layui-form-item flex-score">
-            <span>得分：</span>
-            <input type="number" class="layui-input current-score" value="{{d.textAnswers[i].score}}">
-            <span>{{'/' + d.textAnswers[i].questions.score}}</span>
-        </div>
-    </div>
-    {{# } }}
-</script>
-
-<script src="/js/jquery.3.6.0.js"></script>
-<script src="/layui/layui.js"></script>
+<script th:src="@{/js/app.js}"></script>
 <script th:inline="none">
-    layui.use(['table', 'form', 'layer', 'jquery'], function () {
-        var table = layui.table;
-        var form = layui.form;
-        var layer = layui.layer;
-        var laydate = layui.laydate;
-        var $ = layui.jquery;
+  (function () {
+    'use strict';
 
-        // 初始化表格
-        var tableIns = table.render({
-            elem: '#playersTable',
-            url: '/api/playerAnswer/getAll',
-            method: 'post',
-            contentType: 'application/json',
-            page: true,
-            request: {
-                pageName: 'page',
-                limitName: 'size'
-            },
-            response: {
-                statusName: 'code',
-                statusCode: 200,
-                countName: 'count',
-                dataName: 'data'
-            },
-            cols: [[
-                {type: 'checkbox', fixed: 'left', width: 50},
-                {field: 'id', title: 'ID', width: 60, sort: true},
-                {field: 'playerName', title: '玩家名称', width: 350, sort: true},
-                {field: 'qq', title: 'qq号', width: 325, sort: true},
-                {field: 'score', title: '答题分数', width: 200, sort: true, templet: function (d) {
-                        return (d.score + '/' + d.fullScore);
-                    }},
-                {field: 'active', title: '激活', width: 120, sort: true, templet: '#activeTpl'},
-                {field: 'readStatus', title: '批阅', width: 120, sort: true, templet: '#readStatusTpl'},
-                {field: 'status', title: '状态', width: 120, sort: true, templet: '#statusTpl'},
-                {fixed: 'right', title: '操作', width: 280, align: 'center', toolbar: '#tableOperation'}
-            ]],
-            initSort: {
-                field: 'score',
-                type: 'asc'
-            }
+    var $ = UI.$;
+    var tbody = $('#tbody');
+    var emptyBox = $('#emptyBox');
+    var pagerEl = $('#pager');
+    var checkAll = $('#checkAll');
+    var batchPassBtn = $('#batchPassBtn');
+    var batchDenyBtn = $('#batchDenyBtn');
+
+    var state = { page: 1, size: 10, rows: [] };
+    var selected = new Set();
+
+    /* ---------------- 通用 ---------------- */
+
+    function pid(d) {
+      return Number(d.playerId !== undefined && d.playerId !== null ? d.playerId : d.id);
+    }
+
+    function totalOf(d) {
+      return d.score !== undefined && d.score !== null ? d.score : d.totalScore;
+    }
+
+    function scoreText(v) {
+      return v === null || v === undefined || v === '' ? '—' : String(v);
+    }
+
+    function activeBadge(active) {
+      return active ? '<span class="badge ok">已激活</span>' : '<span class="badge">未激活</span>';
+    }
+
+    function readBadge(readStatus) {
+      return readStatus
+        ? '<span class="badge ok">已批阅</span>'
+        : '<span class="badge warn">待批阅</span>';
+    }
+
+    function parseJson(text, fallback) {
+      try {
+        var v = JSON.parse(text || '');
+        return v === null || v === undefined ? fallback : v;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function section(title, hint, inner) {
+      return '<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">'
+        + '<div class="card-title">' + title + '</div>'
+        + (hint ? '<div class="hint">' + hint + '</div>' : '')
+        + inner
+        + '</div>';
+    }
+
+    function itemBox(title, score, full, content) {
+      return '<div style="margin-top:14px">'
+        + '<div style="font-weight:600;font-size:14px">' + UI.esc(title) + '</div>'
+        + '<div class="hint">得分 ' + scoreText(score) + ' / ' + scoreText(full) + '</div>'
+        + content
+        + '</div>';
+    }
+
+    function scoreField(pa, type) {
+      var q = pa.questions || {};
+      var full = q.score === null || q.score === undefined ? '' : q.score;
+      var value = pa.score === null || pa.score === undefined ? '' : pa.score;
+      return '<div class="field" style="margin-top:8px;max-width:240px">'
+        + '<label>得分（0 - ' + (full === '' ? '?' : full) + '）</label>'
+        + '<input class="input score-input" type="number" min="0" step="1" max="' + full + '"'
+        + ' data-qid="' + q.id + '" data-full="' + full + '" data-type="' + type + '"'
+        + ' value="' + value + '" placeholder="未评分">'
+        + '</div>';
+    }
+
+    function optionTexts(pa) {
+      var q = pa.questions || {};
+      var parsed = parseJson(q.options, []);
+      var options = Array.isArray(parsed[0]) ? parsed[0] : [];
+      var checks = Array.isArray(parsed[1]) ? parsed[1] : [];
+      var answers = parseJson(pa.answer, []);
+      if (!Array.isArray(answers)) answers = [];
+      var standard = [];
+      var picked = [];
+      options.forEach(function (text, i) {
+        if (checks[i]) standard.push(text);
+        if (answers[i]) picked.push(text);
+      });
+      return { standard: standard, picked: picked };
+    }
+
+    function blankAnswers(pa) {
+      var answers = parseJson(pa.answer, []);
+      return Array.isArray(answers) ? answers : [];
+    }
+
+    /* ---------------- 列表 ---------------- */
+
+    async function load(page) {
+      state.page = page || state.page || 1;
+      var f = readFilters();
+      var res;
+      try {
+        res = await UI.api('/api/playerAnswer/getAll', {
+          method: 'POST',
+          body: {
+            playerName: f.playerName,
+            qq: f.qq,
+            status: f.status,
+            minValue: f.minValue,
+            maxValue: f.maxValue,
+            page: state.page,
+            size: state.size
+          }
         });
+      } catch (e) {
+        return;
+      }
 
-        // 搜索按钮点击事件
-        form.on('submit(searchBtn)', function (data) {
-            // 获取表单数据
-            var searchParams = {
-                playerName: data.field.playerName || null,
-                qq: data.field.qq || null,
-                status: data.field.status || null,
-                minValue: data.field.minValue || null,
-                maxValue: data.field.maxValue || null
-            };
+      var list = res.data || [];
+      state.rows = list;
+      selected = new Set();
+      checkAll.checked = false;
+      checkAll.indeterminate = false;
+      $('#totalCount').textContent = Number(res.count || 0);
+      emptyBox.hidden = list.length > 0;
+      tbody.innerHTML = list.map(rowHtml).join('');
 
-            // 重载表格数据
-            tableIns.reload({
-                where: searchParams,
-                page: {curr: 1}
-            });
+      UI.renderPager(pagerEl, { page: state.page, size: state.size, total: Number(res.count || 0) }, function (p) {
+        load(p);
+      });
+      syncSelection();
+    }
+
+    function rowHtml(d) {
+      var id = pid(d);
+      var buttons = '<button type="button" class="btn sm" data-act="expand">展开</button>'
+        + '<button type="button" class="btn sm" data-act="mark">批阅</button>';
+      if (Number(d.status) !== 1) {
+        buttons += '<button type="button" class="btn sm" data-act="pass">通过</button>';
+      }
+      if (Number(d.status) !== 3) {
+        buttons += '<button type="button" class="btn sm danger" data-act="deny">拒绝</button>';
+      }
+      buttons += '<button type="button" class="btn sm danger" data-act="del">删除</button>';
+
+      return '<tr data-id="' + id + '">'
+        + '<td><input type="checkbox" class="row-check" value="' + id + '" aria-label="选择玩家"></td>'
+        + '<td class="num">' + id + '</td>'
+        + '<td>' + (UI.esc(d.playerName) || '—') + '</td>'
+        + '<td class="num">' + (UI.esc(d.qq) || '—') + '</td>'
+        + '<td class="num">' + scoreText(totalOf(d)) + ' / ' + scoreText(d.fullScore) + '</td>'
+        + '<td>' + activeBadge(d.active) + '</td>'
+        + '<td>' + readBadge(d.readStatus) + '</td>'
+        + '<td>' + UI.badge(d.status) + '</td>'
+        + '<td><div class="actions">' + buttons + '</div></td>'
+        + '</tr>'
+        + '<tr class="detail-row" data-for="' + id + '" hidden>'
+        + '<td colspan="9">' + detailHtml(d) + '</td>'
+        + '</tr>';
+    }
+
+    tbody.onclick = function (e) {
+      var btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      var tr = btn.closest('tr');
+      var id = Number(tr.dataset.id);
+      var d = findRow(id);
+      if (!d) return;
+      var act = btn.dataset.act;
+      if (act === 'expand') toggleExpand(id, btn);
+      else if (act === 'mark') openMarking(d);
+      else if (act === 'pass') changeStatus(d, 1);
+      else if (act === 'deny') changeStatus(d, 3);
+      else if (act === 'del') removePlayer(d);
+    };
+
+    tbody.onchange = function (e) {
+      var box = e.target;
+      if (!box.classList || !box.classList.contains('row-check')) return;
+      var id = Number(box.value);
+      if (box.checked) selected.add(id);
+      else selected.delete(id);
+      syncSelection();
+    };
+
+    checkAll.onchange = function () {
+      var on = checkAll.checked;
+      UI.$$('.row-check', tbody).forEach(function (box) {
+        box.checked = on;
+        var id = Number(box.value);
+        if (on) selected.add(id);
+        else selected.delete(id);
+      });
+      syncSelection();
+    };
+
+    function syncSelection() {
+      batchPassBtn.disabled = selected.size === 0;
+      batchDenyBtn.disabled = selected.size === 0;
+      var label = selected.size ? '（' + selected.size + '）' : '';
+      batchPassBtn.textContent = '批量通过' + label;
+      batchDenyBtn.textContent = '批量拒绝' + label;
+      var boxes = UI.$$('.row-check', tbody);
+      var checked = boxes.filter(function (b) { return b.checked; });
+      checkAll.checked = boxes.length > 0 && checked.length === boxes.length;
+      checkAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+    }
+
+    function findRow(id) {
+      for (var i = 0; i < state.rows.length; i++) {
+        if (pid(state.rows[i]) === id) return state.rows[i];
+      }
+      return null;
+    }
+
+    function toggleExpand(id, btn) {
+      var row = $('tr.detail-row[data-for="' + id + '"]', tbody);
+      if (!row) return;
+      var isOpen = !row.hidden;
+      row.hidden = isOpen;
+      btn.textContent = isOpen ? '展开' : '收起';
+    }
+
+    /* ---------------- 展开详情 ---------------- */
+
+    function detailHtml(d) {
+      var parts = [];
+      parts.push('<div class="toolbar" style="justify-content:space-between;margin-bottom:6px">'
+        + '<span class="hint">玩家 ID ' + pid(d) + ' · QQ ' + (UI.esc(d.qq) || '—') + '</span>'
+        + '<span class="toolbar">' + readBadge(d.readStatus)
+        + '<span class="badge">总分 ' + scoreText(totalOf(d)) + ' / ' + scoreText(d.fullScore) + '</span>'
+        + '</span></div>');
+
+      var optionHtml = '';
+      if (d.optionAnswers && d.optionAnswers.length) {
+        d.optionAnswers.forEach(function (pa, i) {
+          optionHtml += optionItem(pa, i);
+        });
+        parts.push(section('一、选择题', '两个勾选框：左侧为标准答案，右侧为玩家选择。', optionHtml));
+      }
+
+      var blankHtml = '';
+      if (d.blankAnswers && d.blankAnswers.length) {
+        d.blankAnswers.forEach(function (pa, i) {
+          blankHtml += blankItem(pa, i);
+        });
+        parts.push(section('二、填空题', '标准答案为题库中的原始标记，玩家答案按空拆分。', blankHtml));
+      }
+
+      var textHtml = '';
+      if (d.textAnswers && d.textAnswers.length) {
+        d.textAnswers.forEach(function (pa, i) {
+          textHtml += textItem(pa, i);
+        });
+        parts.push(section('三、文本题', '无标准答案，由管理员人工评分。', textHtml));
+      }
+
+      if (!optionHtml && !blankHtml && !textHtml) {
+        parts.push('<div class="empty" style="padding:26px 10px"><p>该玩家还没有任何作答记录。</p></div>');
+      }
+      return '<div>' + parts.join('') + '</div>';
+    }
+
+    function optionItem(pa, index) {
+      var q = pa.questions || {};
+      var parsed = parseJson(q.options, []);
+      var options = Array.isArray(parsed[0]) ? parsed[0] : [];
+      var checks = Array.isArray(parsed[1]) ? parsed[1] : [];
+      var answers = parseJson(pa.answer, []);
+      if (!Array.isArray(answers)) answers = [];
+
+      var rows = options.map(function (text, j) {
+        return '<div class="toolbar" style="margin-top:6px;padding:0">'
+          + '<input type="checkbox" disabled' + (checks[j] ? ' checked' : '') + ' title="标准答案">'
+          + '<input type="checkbox" disabled' + (answers[j] ? ' checked' : '') + ' title="玩家选择">'
+          + '<span>' + UI.esc(text) + '</span>'
+          + '</div>';
+      }).join('');
+
+      if (!options.length) rows = '<div class="hint" style="margin-top:6px">选项数据无法解析。</div>';
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, rows);
+    }
+
+    function blankItem(pa, index) {
+      var q = pa.questions || {};
+      var answers = blankAnswers(pa);
+      var answerText = answers.length
+        ? answers.map(function (a) { return UI.esc(a) || '（空）'; }).join(' ｜ ')
+        : '未作答';
+      var content = '<div class="hint" style="margin-top:6px;white-space:pre-wrap">标准答案：' + (UI.esc(q.options) || '—') + '</div>'
+        + '<div class="hint">玩家作答：' + answerText + '</div>';
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, content);
+    }
+
+    function textItem(pa, index) {
+      var q = pa.questions || {};
+      var content = '<textarea class="textarea" rows="3" readonly style="margin-top:8px">'
+        + UI.esc(pa.answer)
+        + '</textarea>';
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, content);
+    }
+
+    /* ---------------- 批阅弹窗 ---------------- */
+
+    function openMarking(d) {
+      var id = pid(d);
+      UI.openModal({
+        title: '批阅 · ' + (d.playerName || ''),
+        wide: true,
+        okText: '保存评分',
+        html: markingHtml(d),
+        onOk: async function (mask) {
+          var inputs = UI.$$('.score-input', mask);
+          var answerScore = [];
+          for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
+            var qid = Number(inp.dataset.qid);
+            var type = Number(inp.dataset.type);
+            var full = Number(inp.dataset.full);
+            if (!isFinite(full)) full = 0;
+            var raw = (inp.value || '').trim();
+            if (raw === '') {
+              if (type === 3) {
+                UI.toast('请为每道文本题打分', 'bad');
+                return false;
+              }
+              answerScore.push({ questionId: qid, score: null });
+              continue;
+            }
+            var value = Number(raw);
+            if (!Number.isInteger(value) || value < 0 || value > full) {
+              UI.toast('得分需为 0 到 ' + full + ' 的整数', 'bad');
+              return false;
+            }
+            answerScore.push({ questionId: qid, score: value });
+          }
+          if (!answerScore.length) {
+            UI.toast('没有可评分的题目', 'bad');
             return false;
-        });
-
-        $('#batchPassBtn').click(function () {
-            var checkStatus = table.checkStatus('playersTable');
-            var data = checkStatus.data;
-            if (data.length === 0) {
-                layer.msg('请选择玩家');
-                return;
-            }
-            var loadIndex = layer.msg('处理中...', { icon: 16, shade: 0.3, time: 0 });
-
-            layer.confirm('确定要通过选中的玩家的申请吗？', function (index) {
-                var ids = data.map(function (item) {
-                    return item.id;
-                });
-                $.ajax({
-                    url: '/api/player/batchChangeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({ids:ids, status:1}),
-                    complete: function () {
-                        layer.close(loadIndex);
-                    },
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg(res.msg);
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-                layer.close(index);
+          }
+          try {
+            await UI.api('/api/playerAnswer/markingAnswer', {
+              method: 'POST',
+              body: { playerId: id, answerScore: answerScore }
             });
-        });
-
-        $('#batchDenyBtn').click(function () {
-            var checkStatus = table.checkStatus('playersTable');
-            var data = checkStatus.data;
-            if (data.length === 0) {
-                layer.msg('请选择玩家');
-                return;
-            }
-            var loadIndex = layer.msg('处理中...', { icon: 16, shade: 0.3, time: 0 });
-
-            layer.confirm('确定要拒绝选中的玩家的申请吗？', function (index) {
-                var ids = data.map(function (item) {
-                    return item.id;
-                });
-                $.ajax({
-                    url: '/api/player/batchChangeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({ids:ids, status:3}),
-                    complete: function () {
-                        layer.close(loadIndex);
-                    },
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg(res.msg);
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-                layer.close(index);
-            });
-        });
-
-        $('#refreshPage').click(function () {
-            var searchParams = {
-                playerName: $('#searchPlayerName').val() || null,
-                qq: $('#searchQQ').val() || null,
-                uuid: null,
-                status: $('#searchStatus').val() || null,
-                minValue: $('#searchMinValue').val() || null,
-                maxValue: $('#searchMaxValue').val() || null
-            };
-            tableIns.reload({
-                where: searchParams,
-                page: {curr: tableIns.config.page.curr}
-            });
-        })
-
-        // 表格工具栏事件
-        table.on('tool(playersTable)', function (obj) {
-            var data = obj.data;
-
-            if (obj.event === 'detailEdit') {
-                // 显示通知详情
-                $('#id').val(data.id);
-                $('#playerName').val(data.playerName);
-                $('#qq').val(data.qq);
-                var questionDom = layui.laytpl($('#questionData').html()).render(data);
-                var $questionDom = $(questionDom);
-                var textareaData = null, optionData = null, blankData = null;
-                if(data.textAnswers){
-                    textareaData = layui.laytpl($('#textareaTpl').html()).render(data);
-                }
-                if(data.optionAnswers){
-                    optionData = layui.laytpl($('#optionTpl').html()).render(data);
-                }
-                if(data.blankAnswers) {
-                    blankData = layui.laytpl($('#blankTpl').html()).render(data);
-                }
-                $questionDom.find('#textareaContainer').html(textareaData)
-                $questionDom.find('#optionContainer').html(optionData)
-                $questionDom.find('#blankContainer').html(blankData)
-
-                var $questionContainer = $('#questionContainer');
-                $questionContainer.html($questionDom.html());
-                $questionContainer.on('input', '#blankContainer .blank-answer', function () {
-                    adjustInputWidth($(this));
-                });
-                $('#questionContainer #blankContainer .blank-answer').each(function () {
-                    adjustInputWidth($(this));
-                });
-                layui.element.render('collapse');
-                layui.form.render();
-                layer.open({
-                    title: '玩家申请详情',
-                    type: 1,
-                    area: ['90%', '90%'],
-                    content: $('#formDialog')
-                });
-            } else if (obj.event === 'pass'){
-                $.ajax({
-                    url: '/api/player/changeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({id: data.id, status: 1}),
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('已通过');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-            } else if (obj.event === 'deny'){
-                $.ajax({
-                    url: '/api/player/changeStatus',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({id: data.id, status: 3}),
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('已拒绝');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '操作失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('操作失败');
-                    }
-                });
-            } else if (obj.event === 'delete') {
-                layer.confirm('确定要删除该白名单玩家吗？', function (index) {
-                    $.ajax({
-                        url: '/api/player/delete/' + data.id,
-                        type: 'delete',
-                        success: function (res) {
-                            if (res.code === 200) {
-                                layer.msg('删除成功');
-                                tableIns.reload();
-                            } else {
-                                layer.msg(res.msg || '删除失败');
-                            }
-                        },
-                        error: function () {
-                            layer.msg('删除失败');
-                        }
-                    });
-                    layer.close(index);
-                });
-            }
-        });
-        function adjustInputWidth($input) {
-            const value = $input.val().trim() || '请输入答案';
-
-            // 获取输入框的字体样式（确保与span一致）
-            const fontStyle = {
-                fontFamily: $input.css('font-family'),
-                fontSize: $input.css('font-size'),
-                fontWeight: $input.css('font-weight'),
-                lineHeight: $input.css('line-height'),
-                whiteSpace: 'nowrap'  // 不换行，确保文字一行显示
-            };
-
-            // 创建隐藏的span元素（用于计算文字宽度）
-            const $span = $('<span></span>')
-                    .text(value)
-                    .css(fontStyle)
-                    .css({
-                        visibility: 'hidden',  // 隐藏但保留布局
-                        position: 'absolute',  // 脱离文档流，不影响页面
-                        top: '-9999px'         // 放到页面外，避免干扰
-                    });
-
-            // 添加span到页面（必须添加才能获取宽度）
-            $('body').append($span);
-            // 获取文字宽度（span的outerWidth，不含边框）
-            const textWidth = $span.outerWidth();
-            // 移除span（避免占用内存）
-            $span.remove();
-
-            // 计算输入框的内边距总和（左右padding）
-            const paddingLeft = parseInt($input.css('padding-left'));
-            const paddingRight = parseInt($input.css('padding-right'));
-            const totalPadding = paddingLeft + paddingRight;
-
-            // 计算输入框需要的宽度（文字宽度 + 内边距）
-            const inputWidth = textWidth + totalPadding + 5;
-            // 获取最小宽度（避免输入框过窄）
-            const minWidth = parseInt($input.css('min-width'));
-
-            // 设置输入框宽度（取最大值，不小于最小宽度）
-            $input.css('width', Math.max(inputWidth, minWidth) + 'px');
+          } catch (e) {
+            return false;
+          }
+          UI.toast('评分已保存', 'ok');
+          await load(state.page);
+          return true;
         }
+      });
+    }
 
-        // 表单提交事件
-        form.on('submit(formSubmit)', function () {
-            var json = {
-                playerId: $('#id').val()
-            };
-            var array = [];
-            $('#questionContainer').find('.form-label').each(function () {
-                var $this = $(this);
-                var item = {};
-                var qid = $this.find('.question-id').val();
-                var score = $this.find('.current-score').val() || null;
-                item['questionId'] = qid;
-                item['score'] = score;
-                array.push(item);
-            })
-            json['answerScore'] = array;
-            $.ajax({
-                url: '/api/playerAnswer/markingAnswer',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(json),
-                success: function (res) {
-                    if (res.code === 200) {
-                        layer.msg('操作成功');
-                        layer.closeAll();
-                        tableIns.reload();
-                    } else {
-                        layer.msg(res.msg || '操作失败');
-                    }
-                },
-                error: function () {
-                    layer.msg('操作失败');
-                }
-            });
-            return false;
-        });
-    });
+    function markingHtml(d) {
+      var head = '<div class="toolbar" style="justify-content:space-between;margin-bottom:8px">'
+        + '<span class="hint">玩家 ID ' + pid(d) + ' · QQ ' + (UI.esc(d.qq) || '—') + '</span>'
+        + '<span class="toolbar">' + readBadge(d.readStatus)
+        + '<span class="badge">总分 ' + scoreText(totalOf(d)) + ' / ' + scoreText(d.fullScore) + '</span>'
+        + '</span></div>'
+        + '<div class="hint">分数范围 0 到题目满分；文本题未打分将保持「待批阅」。</div>';
+
+      var blocks = [];
+      if (d.optionAnswers && d.optionAnswers.length) {
+        var optionHtml = d.optionAnswers.map(function (pa, i) { return markingOption(pa, i); }).join('');
+        blocks.push(section('一、选择题', '', optionHtml));
+      }
+      if (d.blankAnswers && d.blankAnswers.length) {
+        var blankHtml = d.blankAnswers.map(function (pa, i) { return markingBlank(pa, i); }).join('');
+        blocks.push(section('二、填空题', '', blankHtml));
+      }
+      if (d.textAnswers && d.textAnswers.length) {
+        var textHtml = d.textAnswers.map(function (pa, i) { return markingText(pa, i); }).join('');
+        blocks.push(section('三、文本题', '', textHtml));
+      }
+      return '<div>' + head + blocks.join('') + '</div>';
+    }
+
+    function markingOption(pa, index) {
+      var q = pa.questions || {};
+      var texts = optionTexts(pa);
+      var content = '<div class="hint" style="margin-top:6px">标准答案：'
+        + (texts.standard.length ? texts.standard.map(UI.esc).join('、') : '—') + '</div>'
+        + '<div class="hint">玩家选择：'
+        + (texts.picked.length ? texts.picked.map(UI.esc).join('、') : '未作答') + '</div>'
+        + scoreField(pa, 1);
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, content);
+    }
+
+    function markingBlank(pa, index) {
+      var q = pa.questions || {};
+      var answers = blankAnswers(pa);
+      var answerText = answers.length
+        ? answers.map(function (a) { return UI.esc(a) || '（空）'; }).join(' ｜ ')
+        : '未作答';
+      var content = '<div class="hint" style="margin-top:6px;white-space:pre-wrap">标准答案：' + (UI.esc(q.options) || '—') + '</div>'
+        + '<div class="hint">玩家作答：' + answerText + '</div>'
+        + scoreField(pa, 2);
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, content);
+    }
+
+    function markingText(pa, index) {
+      var q = pa.questions || {};
+      var content = '<textarea class="textarea" rows="3" readonly style="margin-top:8px">'
+        + UI.esc(pa.answer)
+        + '</textarea>'
+        + scoreField(pa, 3);
+      return itemBox((index + 1) + '. ' + (q.title || ''), pa.score, q.score, content);
+    }
+
+    /* ---------------- 状态变更 / 删除 ---------------- */
+
+    function changeStatus(d, status) {
+      UI.api('/api/player/changeStatus', {
+        method: 'POST',
+        body: { id: pid(d), status: status }
+      }).then(function () {
+        UI.toast(status === 1 ? '已通过' : '已拒绝', 'ok');
+        return load(state.page);
+      }).catch(function () {
+        /* UI.api 已提示错误 */
+      });
+    }
+
+    function removePlayer(d) {
+      UI.confirmBox('确定要删除该白名单玩家吗？', async function () {
+        try {
+          await UI.api('/api/player/delete/' + pid(d), { method: 'DELETE' });
+        } catch (e) {
+          return false;
+        }
+        UI.toast('删除成功', 'ok');
+        await load(state.page);
+        return true;
+      });
+    }
+
+    function batchStatus(status) {
+      if (!selected.size) {
+        UI.toast('请选择玩家', 'bad');
+        return;
+      }
+      var ids = Array.from(selected);
+      var label = status === 1 ? '通过' : '拒绝';
+      UI.confirmBox('确定要' + label + '选中的 ' + ids.length + ' 名玩家吗？', async function () {
+        try {
+          var res = await UI.api('/api/player/batchChangeStatus', {
+            method: 'POST',
+            body: { ids: ids, status: status }
+          });
+          UI.toast(res.msg || '操作成功', 'ok');
+        } catch (e) {
+          return false;
+        }
+        await load(state.page);
+        return true;
+      });
+    }
+
+    /* ---------------- 筛选 ---------------- */
+
+    function readFilters() {
+      var playerName = $('#fPlayerName').value.trim();
+      var qq = $('#fQq').value.trim();
+      var status = $('#fStatus').value;
+      var min = $('#fMin').value.trim();
+      var max = $('#fMax').value.trim();
+      return {
+        playerName: playerName || null,
+        qq: qq || null,
+        status: status ? Number(status) : null,
+        minValue: min === '' ? null : Number(min),
+        maxValue: max === '' ? null : Number(max)
+      };
+    }
+
+    function resetFilters() {
+      $('#fPlayerName').value = '';
+      $('#fQq').value = '';
+      $('#fStatus').value = '';
+      $('#fMin').value = '';
+      $('#fMax').value = '';
+    }
+
+    /* ---------------- 入口 ---------------- */
+
+    $('#searchBtn').onclick = function () {
+      load(1);
+    };
+    $('#resetBtn').onclick = function () {
+      resetFilters();
+      load(1);
+    };
+    $('#refreshBtn').onclick = function () {
+      load(state.page);
+    };
+    $('#batchPassBtn').onclick = function () {
+      batchStatus(1);
+    };
+    $('#batchDenyBtn').onclick = function () {
+      batchStatus(3);
+    };
+    $('#filterForm').onsubmit = function (e) {
+      e.preventDefault();
+      load(1);
+    };
+
+    load(1);
+  })();
 </script>
 </body>
 </html>

@@ -1,537 +1,540 @@
 <!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>问卷题目管理</title>
-    <link rel="stylesheet" href="/layui/css/layui.css">
-    <style>
-        .option-item { position: relative; margin-bottom: 10px; }
-        .delete-option { position: absolute; right: -30px; top: 5px; cursor: pointer; }
-        .type-label {
-            display: inline-block;
-            padding: 0px 25px;
-            border-radius: 14px;
-            font-size: 13px;
-            font-weight: 500;
-        }
-        .type-option {
-            background-color: rgba(76, 175, 80, 0.15);
-            color: #2e7d32;
-        }
-        .type-blank {
-            background-color: rgba(83, 124, 175, 0.15);
-            color: #2763a1;
-        }
-        .type-text {
-            background-color: rgba(244, 67, 54, 0.15);
-            color: #c62828;
-        }
-    </style>
-</head>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('题目管理')}"></head>
 <body>
-<div class="main-wrapper">
-    <div class="content-container">
-        <!-- 现有题目列表 -->
-        <div class="layui-card-header">已有题目</div>
-        <div class="layui-card-body">
-            <div class="operation-container" style="margin-bottom: 10px">
-                <button class="layui-btn layui-btn-normal" id="refreshPage">
-                    <i class="layui-icon layui-icon-refresh"></i>重载数据
-                </button>
-                <button class="layui-btn" id="addBtn">
-                    <i class="layui-icon layui-icon-add-1"></i>添加题目
-                </button>
-                <button class="layui-btn layui-btn-danger" id="batchDeleteBtn">
-                    <i class="layui-icon layui-icon-delete"></i>批量删除
-                </button>
-            </div>
-            <table id="questionTable" lay-filter="questionTable"></table>
-        </div>
+<div class="shell">
+  <aside th:replace="~{fragments/layout :: side('questions')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">题目管理</h1>
+        <div class="page-sub">维护单选、填空与文本题；填空题用 $5{答案A|答案B} 标记分值与答案</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" id="refreshBtn">重载数据</button>
+        <button type="button" class="btn primary" id="addBtn">添加题目</button>
+      </div>
     </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">已有题目</div>
+          <div class="card-desc">共 <span id="totalCount">0</span> 道题</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn danger" id="batchDeleteBtn" disabled>批量删除</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th style="width:40px"><input type="checkbox" id="checkAll" aria-label="全选"></th>
+            <th>ID</th>
+            <th>题干</th>
+            <th>类型</th>
+            <th>分值</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyBox" hidden>
+        <div class="ico">◫</div>
+        <p>还没有题目，点击「添加题目」创建第一道题。</p>
+      </div>
+
+      <div class="pager" id="pager"></div>
+    </section>
+  </main>
 </div>
 
-<div id="questionModal" style="display: none; padding: 20px;">
-    <div class="layui-card">
-        <div class="layui-card-body">
-            <form class="layui-form" id="questionForm">
-                <input type="hidden" name="optionsData" id="optionsData">
-                <input type="hidden" name="id" id="id">
-                <div class="layui-form-item">
-                    <div class="layui-inline">
-                        <label class="layui-form-label">分值</label>
-                        <div class="layui-input-inline">
-                            <input type="number" name="score" id="score" class="layui-input">
-                        </div>
-                        <div class="layui-input-inline" style="margin-right: 0">
-                            <button class="layui-btn" lay-submit lay-filter="submitQuestion">保存题目</button>
-                            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="layui-form-item">
-                    <label class="layui-form-label">题目类型</label>
-                    <div class="layui-input-block">
-                        <select name="type" id="type" lay-filter="questionType">
-                            <option value="">请选择</option>
-                            <option value="1">单选题</option>
-                            <option value="2">填空题</option>
-                            <option value="3">问答题</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="layui-form-item">
-                    <label class="layui-form-label">题目标题</label>
-                    <div class="layui-input-block">
-                        <input type="text" name="title" id="title" placeholder="请输入题目" autocomplete="off"
-                               class="layui-input">
-                    </div>
-                </div>
-
-                <!-- 单选题选项区域 -->
-                <div id="singleChoiceArea" style="display:none;">
-                    <div class="layui-form-item">
-                        <label class="layui-form-label">选项设置</label>
-                        <div class="layui-input-block">
-                            <button type="button" class="layui-btn layui-btn-sm" id="addOption">
-                                <i class="layui-icon">&#xe654;</i>添加选项
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="optionsContainer"></div>
-                </div>
-
-                <!-- 填空题编辑区域 -->
-                <div id="fillBlankArea" style="display:none;">
-                    <div class="layui-form-item">
-                        <label class="layui-form-label">填空设置</label>
-                        <div class="layui-input-block">
-                            <textarea id="blankContent" class="layui-textarea" name="blankContent"
-                                      placeholder="在需要填空的位置使用${答案}标记，例如：闲趣时坞缩写是${LTD}；工作台需要${4}个木板合成"></textarea>
-                            <div class="layui-form-mid layui-word-aux">
-                                提示：使用 ${答案} 标记填空位置
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="essayArea" style="display:none;"></div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div id="questionDialog" style="display: none; padding: 20px;">
-    <div class="layui-form-item">
-        <label class="layui-form-label">类型</label>
-        <div class="layui-input-block" id="detailType">
-
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">分值</label>
-        <div class="layui-input-block">
-            <input type="number" id="detailScore" readonly class="layui-input">
-        </div>
-    </div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">题目</label>
-        <div class="layui-input-block">
-            <textarea id="detailTitle" readonly class="layui-textarea"></textarea>
-        </div>
-    </div>
-    <div id="detailData">
-
-    </div>
-</div>
-
-<!-- 选项模板 -->
-<script type="text/html" id="optionTemplate">
-    <div class="option-item layui-form-item">
-        <div class="layui-input-inline" style="width: 40px; text-align: center;">
-            <input type="checkbox" class="option-checkbox">
-        </div>
-        <div class="layui-input-inline" style="width: 80%">
-            <input type="text" id="optionInput" class="layui-input option-input" required lay-verify="required" placeholder="请输入选项内容">
-        </div>
-        <div class="layui-input-inline" style="width: 40px;">
-            <i class="layui-icon layui-icon-delete delete-option" style="cursor: pointer;"></i>
-        </div>
-    </div>
-</script>
-
-<script type="text/html" id="typeTpl">
-    {{# if(d.type == 1) { }}
-    <span class="type-label type-option">单选题</span>
-    {{# } else if(d.type == 2) { }}
-    <span class="type-label type-blank">填空题</span>
-    {{# } else if(d.type == 3) { }}
-    <span class="type-label type-text">简答题</span>
-    {{# } }}
-</script>
-
-<script type="text/html" id="detailQuestionTpl">
-    {{# if(d.type == 1) { }}
-    <label class="layui-form-label">选项设置</label>
-    {{# for(let i = 0; i < d.options.length; i++) { }}
-    <div class="option-item layui-form-item" style="margin-left: 15%">
-        <div class="layui-input-inline" style="width: 40px; text-align: center;">
-            {{# if(d.correct[i]) { }}
-            <input type="checkbox" class="option-checkbox" checked disabled>
-            {{# } else { }}
-            <input type="checkbox" class="option-checkbox" disabled>
-            {{# } }}
-        </div>
-        <div class="layui-input-inline" style="width: 80%">
-            <input type="text" class="layui-input option-input" value="{{d.options[i]}}" readonly>
-        </div>
-    </div>
-    {{# } }}
-    {{# } else if(d.type == 2) { }}
-    <div class="layui-form-item">
-        <label class="layui-form-label">填空题目</label>
-        <div class="layui-input-block">
-            <textarea class="layui-textarea" name="blankContent" readonly>{{d.options.replaceAll(/\$\{.*?\}/g, '(____)')}}</textarea>
-        </div>
-    </div>
-    {{# const matches = Array.from(d.options.matchAll(/\$\{([^}]+)\}/g), match => match[1]); }}
-    {{# for(let i = 0; i < matches.length; i++) { }}
-    <div class="layui-form-item">
-        <label class="layui-form-label">答案{{i+1}}</label>
-        <div class="layui-input-block">
-            <input type="text" class="layui-input option-input" value="{{matches[i]}}" readonly>
-        </div>
-    </div>
-    {{# } }}
-    {{# } else if(d.type == 3) { }}
-    {{# } }}
-</script>
-
-<script type="text/html" id="editOptionData">
-    <div class="option-item layui-form-item">
-        <div class="layui-input-inline" style="width: 40px; text-align: center;">
-            {{# if(d.correct) { }}
-            <input type="checkbox" class="option-checkbox" checked>
-            {{# } else { }}
-            <input type="checkbox" class="option-checkbox">
-            {{# } }}
-        </div>
-        <div class="layui-input-inline" style="width: 80%">
-            <input type="text"class="layui-input option-input" required lay-verify="required" value="{{d.option}}">
-        </div>
-        <div class="layui-input-inline" style="width: 40px;">
-            <i class="layui-icon layui-icon-delete delete-option" style="cursor: pointer;"></i>
-        </div>
-    </div>
-</script>
-
-<script type="text/html" id="tableOperation">
-    <a class="layui-btn layui-btn-xs" lay-event="detail">详情</a>
-    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
-    <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
-</script>
-
-<script src="/layui/layui.js"></script>
+<script th:src="@{/js/app.js}"></script>
 <script th:inline="none">
-    layui.use(['table', 'form', 'jquery', 'layer'], function(){
-        var table = layui.table;
-        var form = layui.form;
-        var $ = layui.jquery;
-        var layer = layui.layer;
+  (function () {
+    'use strict';
 
-        var tableIns = table.render({
-            elem: '#questionTable',
-            url: '/api/questions/getAll',
-            method: 'post',
-            page: true,
-            request: {
-                pageName: 'page',
-                limitName: 'size'
-            },
-            response: {
-                statusName: 'code',
-                statusCode: 200,
-                countName: 'count',
-                dataName: 'data'
-            },
-            cols: [[
-                {type: 'checkbox', fixed: 'left', width: 50},
-                {field: 'id', title: 'ID', width: 50, sort: true},
-                {field: 'score', title: '分值', width: 80, sort: true},
-                {field: 'type', title: '类型', width: 120, sort: true, templet: '#typeTpl'},
-                {field: 'title', title: '题目', width: 400},
-                {field: 'options', title: '内容（JSON）', width: 715},
-                {fixed: 'right', title: '操作', width: 200, align: 'center', toolbar: '#tableOperation'}
-            ]],
-            initSort: {
-                field: 'type',
-                type: 'asc'
-            }
+    var $ = UI.$;
+    var tbody = $('#tbody');
+    var emptyBox = $('#emptyBox');
+    var pagerEl = $('#pager');
+    var checkAll = $('#checkAll');
+    var batchDeleteBtn = $('#batchDeleteBtn');
+
+    var state = { page: 1, size: 10, rows: [] };
+    var selected = new Set();
+    var TYPE = {
+      1: { text: '单选题', cls: 'ok' },
+      2: { text: '填空题', cls: 'warn' },
+      3: { text: '文本题', cls: '' }
+    };
+
+    function typeBadge(type) {
+      var t = TYPE[type] || { text: '未知', cls: '' };
+      return '<span class="badge' + (t.cls ? ' ' + t.cls : '') + '">' + t.text + '</span>';
+    }
+
+    function typeText(type) {
+      return (TYPE[type] || { text: '未知' }).text;
+    }
+
+    function fmtScore(score) {
+      return score === null || score === undefined || score === '' ? '—' : String(score);
+    }
+
+    /* ---------------- 列表 ---------------- */
+
+    async function load(page) {
+      state.page = page || state.page || 1;
+      var res;
+      try {
+        res = await UI.api('/api/questions/getAll', {
+          method: 'POST',
+          query: { page: state.page, size: state.size }
         });
+      } catch (e) {
+        return;
+      }
+      var list = res.data || [];
+      state.rows = list;
+      selected = new Set();
+      checkAll.checked = false;
+      checkAll.indeterminate = false;
+      $('#totalCount').textContent = Number(res.count || 0);
+      emptyBox.hidden = list.length > 0;
 
-        table.on('tool(questionTable)', function (obj) {
-            var data = obj.data;
-            var json, parse;
-            if (obj.event === 'detail') {
-                $('#detailTitle').val(data.title)
-                $('#detailScore').val(data.score)
-                $('#detailType').html(layui.laytpl($('#typeTpl').html()).render(data));
-                if(data.type === 1){
-                    parse = JSON.parse(data.options);
-                    json = {
-                        type: data.type,
-                        options: parse[0],
-                        correct: parse[1]
-                    }
-                }else {
-                    json = data
-                }
-                $('#detailData').html(layui.laytpl($('#detailQuestionTpl').html()).render(json));
+      if (!list.length) {
+        tbody.innerHTML = '';
+      } else {
+        tbody.innerHTML = list.map(rowHtml).join('');
+      }
+      UI.renderPager(pagerEl, { page: state.page, size: state.size, total: Number(res.count || 0) }, function (p) {
+        load(p);
+      });
+      syncSelection();
+    }
 
-                layer.open({
-                    title: '题目详情',
-                    type: 1,
-                    area: ['600px', '500px'],
-                    content: $('#questionDialog')
-                });
-            } else if (obj.event === 'edit') {
-                $('#questionForm')[0].reset();
-                $('#singleChoiceArea, #fillBlankArea, #essayArea').hide();
-                var $optionsContainer = $('#optionsContainer');
+    function rowHtml(q) {
+      return '<tr data-id="' + q.id + '">'
+        + '<td><input type="checkbox" class="row-check" value="' + q.id + '" aria-label="选择题目"></td>'
+        + '<td class="num">' + q.id + '</td>'
+        + '<td>' + (UI.esc(q.title) || '<span class="hint">（无题干）</span>') + '</td>'
+        + '<td>' + typeBadge(q.type) + '</td>'
+        + '<td class="num">' + fmtScore(q.score) + '</td>'
+        + '<td><div class="actions">'
+        + '<button type="button" class="btn sm" data-act="detail">详情</button>'
+        + '<button type="button" class="btn sm" data-act="edit">编辑</button>'
+        + '<button type="button" class="btn sm danger" data-act="del">删除</button>'
+        + '</div></td>'
+        + '</tr>';
+    }
 
-                $optionsContainer.empty();
-                $('#score').val(data.score)
-                $('#title').val(data.title)
-                $('#type').val(data.type)
-                $('#id').val(data.id)
-                switch(data.type) {
-                    case 1: // 单选题
-                        $('#singleChoiceArea').show();
-                        parse = JSON.parse(data.options);
-                        for (let i = 0; i < parse[0].length; i++) {
-                            var html = layui.laytpl($('#editOptionData').html())
-                                .render({correct:parse[1][i], option:parse[0][i]});
-                            $optionsContainer.append(html);
-                            form.render();
-                        }
-                        break;
-                    case 2: // 填空题
-                        $('#fillBlankArea').show();
-                        $('#blankContent').val(data.options)
-                        $optionsContainer.empty();
-                        break;
-                    case 3: // 问答题
-                        $('#essayArea').show();
-                        $optionsContainer.empty();
-                        break;
-                }
-                updateOptionsData();
-                layer.open({
-                    type: 1,
-                    title: '添加新题目',
-                    area: ['800px', '600px'],
-                    content: $('#questionModal'),
-                    success: function() {
-                        // 重新渲染动态元素
-                        form.render();
-                    }
-                });
-            } else if (obj.event === 'delete') {
-                layer.confirm('确定要删除该题目吗？', function (index) {
-                    $.ajax({
-                        url: '/api/questions/delete/' + data.id,
-                        type: 'delete',
-                        success: function (res) {
-                            if (res.code === 200) {
-                                layer.msg('删除成功');
-                                tableIns.reload();
-                            } else {
-                                layer.msg(res.msg || '删除失败');
-                            }
-                        },
-                        error: function () {
-                            layer.msg('删除失败');
-                        }
-                    });
-                    layer.close(index);
-                });
-            }
-        });
+    tbody.onclick = function (e) {
+      var btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      var tr = btn.closest('tr');
+      var id = Number(tr.dataset.id);
+      var q = findRow(id);
+      if (!q) return;
+      var act = btn.dataset.act;
+      if (act === 'detail') showDetail(q);
+      else if (act === 'edit') openForm(q);
+      else if (act === 'del') removeOne(q);
+    };
 
-        // 初始化单选题选项
-        function initSingleChoice() {
-            $('#optionsContainer').empty();
-            for(var i=0; i<4; i++) {
-                addOptionItem();
-            }
+    tbody.onchange = function (e) {
+      var box = e.target;
+      if (!box.classList || !box.classList.contains('row-check')) return;
+      var id = Number(box.value);
+      if (box.checked) selected.add(id);
+      else selected.delete(id);
+      syncSelection();
+    };
+
+    checkAll.onchange = function () {
+      var on = checkAll.checked;
+      UI.$$('.row-check', tbody).forEach(function (box) {
+        box.checked = on;
+        var id = Number(box.value);
+        if (on) selected.add(id);
+        else selected.delete(id);
+      });
+      syncSelection();
+    };
+
+    function syncSelection() {
+      batchDeleteBtn.disabled = selected.size === 0;
+      batchDeleteBtn.textContent = selected.size ? '批量删除（' + selected.size + '）' : '批量删除';
+      var boxes = UI.$$('.row-check', tbody);
+      var checked = boxes.filter(function (b) { return b.checked; });
+      checkAll.checked = boxes.length > 0 && checked.length === boxes.length;
+      checkAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+    }
+
+    function findRow(id) {
+      for (var i = 0; i < state.rows.length; i++) {
+        if (Number(state.rows[i].id) === id) return state.rows[i];
+      }
+      return null;
+    }
+
+    /* ---------------- 详情 ---------------- */
+
+    function showDetail(q) {
+      UI.openModal({
+        title: '题目详情',
+        wide: true,
+        okText: false,
+        html: '<div class="toolbar" style="margin-bottom:14px">'
+          + typeBadge(q.type)
+          + '<span class="hint">ID ' + q.id + '</span>'
+          + '<span class="hint">分值 ' + fmtScore(q.score) + '</span>'
+          + '</div>'
+          + '<div class="field"><label>题干</label><div>' + (UI.esc(q.title) || '—') + '</div></div>'
+          + detailBody(q)
+      });
+    }
+
+    function detailBody(q) {
+      if (q.type === 1) {
+        var options = [], checks = [];
+        try {
+          var parsed = JSON.parse(q.options || '[]');
+          options = Array.isArray(parsed[0]) ? parsed[0] : [];
+          checks = Array.isArray(parsed[1]) ? parsed[1] : [];
+        } catch (e) {
+          return '<div class="field" style="margin-top:16px"><label>选项设置</label>'
+            + '<div class="hint">选项数据无法解析。</div></div>';
         }
-
-        // 添加选项项
-        function addOptionItem() {
-            var html = layui.laytpl($('#optionTemplate').html()).render();
-            $('#optionsContainer').append(html);
-            form.render();
-            updateOptionsData();
+        if (!options.length) {
+          return '<div class="field" style="margin-top:16px"><label>选项设置</label>'
+            + '<div class="hint">该题暂无选项。</div></div>';
         }
+        var rows = options.map(function (text, i) {
+          return '<div class="toolbar" style="margin-top:8px;padding:0">'
+            + '<input type="checkbox" disabled' + (checks[i] ? ' checked' : '') + ' title="标准答案">'
+            + '<span>' + UI.esc(text) + '</span>'
+            + '</div>';
+        }).join('');
+        return '<div class="field" style="margin-top:16px"><label>选项设置</label>'
+          + '<div class="hint">勾选的选项为正确答案。</div>' + rows + '</div>';
+      }
 
-        // 更新选项数据到隐藏域
-        function updateOptionsData() {
-            var options = [];
-            $('.option-item').each(function(){
-                var input = $(this).find('.option-input').val();
-                var check = $(this).find('.option-checkbox').prop('checked');
-                options.push({check,input});
-            });
-            $('#optionsData').val(JSON.stringify(options));
+      if (q.type === 2) {
+        var content = String(q.options || '');
+        var shown = content.replace(/\$\d*\{[^}]*\}/g, '（____）');
+        var answers = [];
+        var re = /\$(\d+)?\{([^}]*)\}/g;
+        var m;
+        while ((m = re.exec(content)) !== null) {
+          answers.push({ score: m[1] ? Number(m[1]) : 0, text: m[2] });
         }
+        var answerRows = answers.length
+          ? answers.map(function (a, i) {
+            return '<div class="hint" style="margin-top:6px">答案 ' + (i + 1)
+              + '（' + a.score + ' 分）：' + UI.esc(a.text) + '</div>';
+          }).join('')
+          : '<div class="hint" style="margin-top:6px">该题未标记填空答案。</div>';
+        return '<div class="field" style="margin-top:16px"><label>填空设置</label>'
+          + '<div class="textarea" style="min-height:0;white-space:pre-wrap">' + UI.esc(shown) + '</div>'
+          + answerRows + '</div>';
+      }
 
-        $('#addBtn').click(function() {
-            // 重置表单状态
-            $('#questionForm')[0].reset();
-            $('#singleChoiceArea, #fillBlankArea, #essayArea').hide();
-            $('#id').val(null)
-            updateOptionsData()
+      return '<div class="field" style="margin-top:16px"><label>作答方式</label>'
+        + '<div class="hint">文本题由管理员在「答题评审」中人工打分，题目本身不保存选项或答案。</div></div>';
+    }
 
-            // 显示浮窗
-            layer.open({
-                type: 1,
-                title: '添加新题目',
-                area: ['800px', '600px'],
-                content: $('#questionModal'),
-                success: function() {
-                    // 重新渲染动态元素
-                    form.render();
-                }
+    /* ---------------- 新增 / 编辑 ---------------- */
+
+    function defaultOptions() {
+      return [
+        { input: '', check: false },
+        { input: '', check: false },
+        { input: '', check: false },
+        { input: '', check: false }
+      ];
+    }
+
+    function optionsFrom(q) {
+      if (!q || q.type !== 1) return defaultOptions();
+      try {
+        var parsed = JSON.parse(q.options || '[]');
+        var inputs = Array.isArray(parsed[0]) ? parsed[0] : [];
+        var checks = Array.isArray(parsed[1]) ? parsed[1] : [];
+        if (!inputs.length) return defaultOptions();
+        return inputs.map(function (text, i) {
+          return { input: String(text === null || text === undefined ? '' : text), check: !!checks[i] };
+        });
+      } catch (e) {
+        return defaultOptions();
+      }
+    }
+
+    function formHtml(q) {
+      var type = q && q.type ? String(q.type) : '';
+      var score = q && q.score !== null && q.score !== undefined ? q.score : '';
+      return '<div class="form-grid">'
+        + '<div class="field"><label for="fType">题目类型</label>'
+        + '<select class="select" id="fType">'
+        + '<option value="">请选择</option>'
+        + '<option value="1"' + (type === '1' ? ' selected' : '') + '>单选题</option>'
+        + '<option value="2"' + (type === '2' ? ' selected' : '') + '>填空题</option>'
+        + '<option value="3"' + (type === '3' ? ' selected' : '') + '>文本题</option>'
+        + '</select></div>'
+        + '<div class="field"><label for="fScore">分值</label>'
+        + '<input class="input" id="fScore" type="number" min="0" step="1" placeholder="0" value="' + UI.esc(score) + '"></div>'
+        + '</div>'
+        + '<div class="field" style="margin-top:14px"><label for="fTitle">题干</label>'
+        + '<textarea class="textarea" id="fTitle" rows="2" placeholder="请输入题目">' + UI.esc(q ? q.title : '') + '</textarea></div>'
+        + '<div class="field" id="editorArea" style="margin-top:16px"></div>';
+    }
+
+    function optionRow(o) {
+      return '<div class="toolbar opt-row" style="margin-top:8px">'
+        + '<label class="hint" style="display:flex;align-items:center;gap:6px;flex:none">'
+        + '<input type="checkbox" class="opt-check"' + (o.check ? ' checked' : '') + '>正确</label>'
+        + '<input class="input opt-input" style="flex:1;width:auto;min-width:0" placeholder="选项内容" value="' + UI.esc(o.input) + '">'
+        + '<button type="button" class="btn ghost sm" data-del-opt>删除</button>'
+        + '</div>';
+    }
+
+    function openForm(q) {
+      var draftOptions = optionsFrom(q);
+      var draftBlank = q && q.type === 2 ? String(q.options || '') : '';
+
+      UI.openModal({
+        title: q ? '编辑题目' : '添加题目',
+        wide: true,
+        okText: '保存题目',
+        html: formHtml(q),
+        onOpen: function (mask) {
+          var typeSel = $('#fType', mask);
+          var editor = $('#editorArea', mask);
+
+          function readOptions() {
+            return UI.$$('.opt-row', editor).map(function (row) {
+              return {
+                input: ($('.opt-input', row).value || ''),
+                check: $('.opt-check', row).checked
+              };
             });
-        });
+          }
 
-        $('#batchDeleteBtn').click(function () {
-            var checkStatus = table.checkStatus('questionTable');
-            var data = checkStatus.data;
-            if (data.length === 0) {
-                layer.msg('请选择要删除的问题');
-                return;
+          function capture() {
+            if ($('#optList', editor)) draftOptions = readOptions();
+            var blank = $('#fBlank', editor);
+            if (blank) draftBlank = blank.value;
+          }
+
+          function paintOptions() {
+            var list = $('#optList', editor);
+            if (!list) return;
+            list.innerHTML = draftOptions.map(optionRow).join('');
+            if (!draftOptions.length) {
+              list.innerHTML = '<div class="hint">还没有选项，请添加至少 2 个选项。</div>';
             }
-            var loadIndex = layer.msg('处理中...', { icon: 16, shade: 0.3, time: 0 });
+          }
 
-            layer.confirm('确定要删除选中的问题吗？', function (index) {
-                var ids = data.map(function (item) {
-                    return item.id;
-                });
-                $.ajax({
-                    url: '/api/questions/batchDelete',
-                    type: 'delete',
-                    contentType: 'application/json',
-                    data: JSON.stringify(ids),
-                    complete: function () {
-                        layer.close(loadIndex);
-                    },
-                    success: function (res) {
-                        if (res.code === 200) {
-                            layer.msg('删除成功');
-                            tableIns.reload();
-                        } else {
-                            layer.msg(res.msg || '删除失败');
-                        }
-                    },
-                    error: function () {
-                        layer.msg('删除失败');
-                    }
-                });
-                layer.close(index);
-            });
-        });
-
-        $('#refreshPage').click(function () {
-            tableIns.reload({
-                page: {curr: tableIns.config.page.curr}
-            });
-        })
-
-        // 题目类型切换监听
-        form.on('select(questionType)', function(data){
-            $('#singleChoiceArea, #fillBlankArea, #essayArea').hide();
-            var $optionsContainer = $('#optionsContainer');
-
-            switch(data.value) {
-                case '1': // 单选题
-                    $('#singleChoiceArea').show();
-                    initSingleChoice();
-                    break;
-                case '2': // 填空题
-                    $('#fillBlankArea').show();
-                    $optionsContainer.empty();
-                    break;
-                case '3': // 问答题
-                    $('#essayArea').show();
-                    $optionsContainer.empty();
-                    break;
+          function updateBlankSum() {
+            var blank = $('#fBlank', editor);
+            var hint = $('#blankSum', editor);
+            if (!blank || !hint) return;
+            var content = blank.value || '';
+            var re = /\$(\d+)?\{[^}]*\}/g;
+            var m, sum = 0, count = 0;
+            while ((m = re.exec(content)) !== null) {
+              count += 1;
+              sum += m[1] ? (parseInt(m[1], 10) || 0) : 0;
             }
-            updateOptionsData();
-        });
-
-        // 添加选项按钮
-        $('#addOption').click(function(){
-            addOptionItem();
-        });
-
-        // 删除选项（事件委托）
-        $(document).on('click', '.layui-icon-delete', function(){
-            $(this).closest('.option-item').remove();
-            updateOptionsData();
-        });
-
-        // 表单提交
-        form.on('submit(submitQuestion)', function(data){
-            var formData = data.field;
-
-            // 验证和处理数据
-            if(!formData.type) {
-                layer.msg('请选择题目类型');
-                return false;
+            if (!count) {
+              hint.textContent = '尚未标记填空：使用 $5{答案} 才会计分。';
+              return;
             }
-
-            if(formData.type === '1' && (!formData.optionsData || JSON.parse(formData.optionsData).length < 2)) {
-                layer.msg('单选题至少需要2个选项');
-                return false;
+            var text = '已标记 ' + count + ' 个空 · 按标记自动计分 ' + sum + ' 分';
+            var score = parseInt(($('#fScore', mask).value || ''), 10);
+            if (!isNaN(score) && score < sum) {
+              text += '（保存后分值将提升为 ' + sum + '）';
             }
+            hint.textContent = text;
+          }
 
-            updateOptionsData()
-            var val = $('#optionsData').val();
-            var json = {
-                optionsData: val,
-                id: formData.id,
-                score: Number.parseInt(formData.score),
-                type: Number.parseInt(formData.type),
-                title: formData.title,
-                blankContent: formData.blankContent
-            };
+          function renderEditor() {
+            capture();
+            var type = typeSel.value;
+            if (type === '1') {
+              editor.innerHTML =
+                '<label>选项设置</label>'
+                + '<div class="hint">勾选左侧方框标记正确答案，可多选。</div>'
+                + '<div id="optList"></div>'
+                + '<div class="toolbar" style="margin-top:10px">'
+                + '<button type="button" class="btn sm" id="addOptBtn">＋ 添加选项</button>'
+                + '</div>';
+              paintOptions();
+              $('#optList', editor).onclick = function (e) {
+                var del = e.target.closest('[data-del-opt]');
+                if (!del) return;
+                var row = del.closest('.opt-row');
+                var idx = Array.prototype.indexOf.call($('#optList', editor).children, row);
+                capture();
+                if (idx >= 0) draftOptions.splice(idx, 1);
+                paintOptions();
+              };
+              $('#addOptBtn', editor).onclick = function () {
+                capture();
+                draftOptions.push({ input: '', check: false });
+                paintOptions();
+              };
+              return;
+            }
+            if (type === '2') {
+              editor.innerHTML =
+                '<label>填空设置</label>'
+                + '<textarea class="textarea" id="fBlank" placeholder="在需要填空的位置使用 $5{答案A|答案B}，例如：工作台需要 $4{4|四} 个木板合成"></textarea>'
+                + '<div class="hint">用 $5{答案A|答案B} 标记填空：$ 后的数字为该空分值（省略则不计分），| 分隔同一空的可接受答案。</div>'
+                + '<div class="hint" id="blankSum"></div>';
+              $('#fBlank', editor).value = draftBlank;
+              $('#fBlank', editor).oninput = function () {
+                draftBlank = this.value;
+                updateBlankSum();
+              };
+              updateBlankSum();
+              return;
+            }
+            if (type === '3') {
+              editor.innerHTML =
+                '<label>作答方式</label>'
+                + '<div class="hint">文本题由管理员在「答题评审」中人工打分，无需设置选项或答案，请在上方填写题干与分值。</div>';
+              return;
+            }
+            editor.innerHTML = '<div class="hint">请先选择题目类型，再填写该类型对应的内容。</div>';
+          }
 
-            // 发送AJAX请求
-            $.ajax({
-                url: '/api/questions/save',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(json),
-                success: function(res){
-                    if(res.code === 200) {
-                        layer.msg('保存成功', {icon: 1});
-                        // 刷新题目列表
-                        tableIns.reload()
-                        // 重置表单
-                        $('#questionForm')[0].reset();
-                        $('#singleChoiceArea, #fillBlankArea, #essayArea').hide();
-                        layer.closeAll();
-                    } else {
-                        layer.msg(res.msg || '保存失败', {icon: 2});
-                    }
-                }
-            });
+          typeSel.onchange = renderEditor;
+          $('#fScore', mask).oninput = updateBlankSum;
+          renderEditor();
+        },
+        onOk: async function (mask) {
+          var payload = collectForm(mask, q);
+          if (!payload) return false;
+          try {
+            await UI.api('/api/questions/save', { method: 'POST', body: payload });
+          } catch (e) {
             return false;
+          }
+          UI.toast('保存成功', 'ok');
+          await load(q ? state.page : 1);
+          return true;
+        }
+      });
+    }
+
+    function collectForm(mask, q) {
+      var type = Number(($('#fType', mask) || {}).value || 0);
+      if (!type) {
+        UI.toast('请选择题目类型', 'bad');
+        return null;
+      }
+      var title = ($('#fTitle', mask).value || '').trim();
+      if (!title) {
+        UI.toast('请填写题干', 'bad');
+        return null;
+      }
+      var rawScore = ($('#fScore', mask).value || '').trim();
+      var score = rawScore === '' ? 0 : Number(rawScore);
+      if (!Number.isInteger(score) || score < 0) {
+        UI.toast('分值需为不小于 0 的整数', 'bad');
+        return null;
+      }
+      var payload = {
+        id: q ? q.id : null,
+        type: type,
+        title: title,
+        score: score,
+        optionsData: '[]',
+        blankContent: null
+      };
+      if (type === 1) {
+        var options = UI.$$('.opt-row', mask).map(function (row) {
+          return {
+            input: ($('.opt-input', row).value || '').trim(),
+            check: $('.opt-check', row).checked
+          };
         });
-    });
+        if (options.length < 2) {
+          UI.toast('单选题至少需要 2 个选项', 'bad');
+          return null;
+        }
+        for (var i = 0; i < options.length; i++) {
+          if (!options[i].input) {
+            UI.toast('请填写所有选项内容', 'bad');
+            return null;
+          }
+        }
+        var hasCorrect = options.some(function (o) { return o.check; });
+        if (!hasCorrect) {
+          UI.toast('请至少勾选一个正确答案', 'bad');
+          return null;
+        }
+        payload.optionsData = JSON.stringify(options);
+      } else if (type === 2) {
+        var blank = ($('#fBlank', mask).value || '').trim();
+        if (!blank) {
+          UI.toast('请填写填空内容', 'bad');
+          return null;
+        }
+        payload.blankContent = blank;
+      }
+      return payload;
+    }
+
+    /* ---------------- 删除 ---------------- */
+
+    function removeOne(q) {
+      UI.confirmBox('确定要删除该题目吗？', async function () {
+        try {
+          await UI.api('/api/questions/delete/' + q.id, { method: 'DELETE' });
+        } catch (e) {
+          return false;
+        }
+        UI.toast('删除成功', 'ok');
+        await load(state.page);
+        return true;
+      });
+    }
+
+    batchDeleteBtn.onclick = function () {
+      if (!selected.size) {
+        UI.toast('请选择要删除的题目', 'bad');
+        return;
+      }
+      var ids = Array.from(selected);
+      UI.confirmBox('确定要删除选中的 ' + ids.length + ' 道题目吗？', async function () {
+        try {
+          await UI.api('/api/questions/batchDelete', { method: 'DELETE', body: ids });
+        } catch (e) {
+          return false;
+        }
+        UI.toast('删除成功', 'ok');
+        await load(state.page);
+        return true;
+      });
+    };
+
+    /* ---------------- 入口 ---------------- */
+
+    $('#refreshBtn').onclick = function () {
+      load(state.page);
+    };
+    $('#addBtn').onclick = function () {
+      openForm(null);
+    };
+
+    load(1);
+  })();
 </script>
 </body>
 </html>

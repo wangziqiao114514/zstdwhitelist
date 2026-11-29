@@ -1,85 +1,119 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>添加白名单审核员</title>
-    <link rel="stylesheet" href="/layui/css/layui.css">
-</head>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('添加管理员')}"></head>
 <body>
-<div class="main-wrapper">
-    <div class="content-container" style="padding: 20px">
-            <form th:action="@{/api/operators/save}" method="post" enctype="multipart/form-data">
-                <input type="hidden" name="roleName" id="roleName" value="白名单管理员">
-                <input type="hidden" name="permissionLevel" id="permissionLevel" value="1">
-                <div class="layui-form-item">
-                    <label class="layui-form-label">管理昵称</label>
-                    <div class="layui-input-block">
-                        <input type="text" name="nickname" id="nickname" required lay-verify="required" class="layui-input">
-                    </div>
-                </div>
-                <div class="layui-form-item">
-                    <label class="layui-form-label">管理账号</label>
-                    <div class="layui-input-block">
-                        <input type="text" name="username" id="username" required lay-verify="required" class="layui-input">
-                    </div>
-                </div>
-                <div class="layui-form-item">
-                    <label class="layui-form-label">管理密码</label>
-                    <div class="layui-input-block">
-                        <input type="password" name="password" id="password" required lay-verify="required" class="layui-input">
-                    </div>
-                </div>
-                <div class="layui-form-item">
-                    <div class="layui-input-block">
-                        <button class="layui-btn" lay-submit lay-filter="formSubmit">提交</button>
-                        <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-                    </div>
-                </div>
-            </form>
+<div class="shell">
+  <aside th:replace="~{fragments/layout :: side('add')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">添加管理员</h1>
+        <div class="page-sub">创建新的后台管理账号，密码需同时包含数字和字母</div>
+      </div>
+    </div>
+
+    <section class="card" style="max-width:640px">
+      <div class="card-head">
+        <div>
+          <div class="card-title">管理员信息</div>
+          <div class="card-desc">用户名长度需大于 3 位，密码至少 8 位</div>
         </div>
+      </div>
+
+      <div class="err" id="formErr" style="display:none"></div>
+
+      <form id="opForm" th:action="@{/api/operators/save}" method="post" style="display:grid;gap:14px">
+        <input type="hidden" id="permissionLevel" name="permissionLevel" value="1">
+
+        <div class="field">
+          <label for="nickname">管理昵称</label>
+          <input class="input" type="text" id="nickname" name="nickname" placeholder="例如：审核员小王" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="username">管理账号</label>
+          <input class="input" type="text" id="username" name="username" placeholder="登录用户名，长度大于 3 位" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="password">管理密码</label>
+          <input class="input" type="password" id="password" name="password" placeholder="至少 8 位，不能是纯数字或纯字母" autocomplete="new-password">
+          <span class="hint">密码必须同时包含数字和字母</span>
+        </div>
+
+        <div class="field">
+          <label for="roleName">角色名称</label>
+          <input class="input" type="text" id="roleName" name="roleName" value="白名单管理员" autocomplete="off">
+        </div>
+
+        <div class="toolbar" style="margin-top:4px">
+          <button class="btn primary" type="submit" id="submitBtn">提交</button>
+          <button class="btn" type="reset" id="resetBtn">重置</button>
+        </div>
+      </form>
+    </section>
+  </main>
 </div>
-<script src="/js/jquery.3.6.0.js"></script>
-<script src="/layui/layui.js"></script>
-<script th:inline="none">
-    $(function() {
-        // 1. 拦截表单提交
-        $('form').on('submit', function(e) {
-            e.preventDefault();
-            submitFormAsync(this);
+<script th:src="@{/js/app.js}"></script>
+<script>
+  (function () {
+    const form = document.getElementById('opForm');
+    const err = document.getElementById('formErr');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showErr(msg) {
+      err.textContent = msg;
+      err.style.display = 'block';
+    }
+    function clearErr() {
+      err.textContent = '';
+      err.style.display = 'none';
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', clearErr);
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      clearErr();
+
+      const nickname = document.getElementById('nickname').value.trim();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const roleName = document.getElementById('roleName').value.trim();
+      const permissionLevel = Number(document.getElementById('permissionLevel').value);
+
+      if (!nickname) return showErr('请填写管理昵称');
+      if (!username) return showErr('请填写管理账号');
+      if (username.length <= 3) return showErr('用户名应该大于3字符');
+      if (!password) return showErr('请填写管理密码');
+      if (password.length < 8 || /^[0-9]+$/.test(password) || /^[a-zA-Z]+$/.test(password)) {
+        return showErr('密码应同时包含数字和字母且至少8个字符');
+      }
+      if (!roleName) return showErr('请填写角色名称');
+
+      submitBtn.disabled = true;
+      try {
+        await UI.api('/api/operators/save', {
+          method: 'POST',
+          body: {
+            id: null,
+            permissionLevel: permissionLevel,
+            roleName: roleName,
+            username: username,
+            password: password,
+            nickname: nickname
+          }
         });
-
-        // 2. 异步提交函数
-        function submitFormAsync(form) {
-            var json = {
-                id: null,
-                permissionLevel: $('#permissionLevel').val(),
-                roleName: $('#roleName').val(),
-                username: $('#username').val(),
-                password: $('#password').val(),
-                nickname: $('#nickname').val()
-            }
-
-            $.ajax({
-                url: form.action,
-                type: 'POST',
-                contentType: "application/json",
-                data: JSON.stringify(json),
-                success: function(res) {
-                    if (res.code === 200) {
-                        parent.layer.msg('保存成功', {icon:1}, () => {
-                            const index = parent.layer.getFrameIndex(window.name);
-                            parent.layer.close(index);
-                        });
-                    } else {
-                        parent.layer.alert(res.msg, {icon:2});
-                    }
-                },
-                error: function() {
-                    alert('请求异常，请重试');
-                }
-            });
-        }
+        UI.toast('保存成功', 'ok');
+        form.reset();
+        document.getElementById('nickname').focus();
+      } catch (ex) {
+        // 失败提示由 UI.api 统一处理
+      } finally {
+        submitBtn.disabled = false;
+      }
     });
+  })();
 </script>
 </body>
 </html>

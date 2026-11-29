@@ -1,110 +1,78 @@
 <!DOCTYPE html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>欢迎界面</title>
-    <!-- 引入Layui核心样式 -->
-    <link rel="stylesheet" href="/layui/css/layui.css">
-    <!-- 自定义白色主题样式 -->
-    <style>
-        body {
-            background-color: #f8f9fa; /* 页面背景（浅灰） */
-            margin: 0;
-            padding: 20px;
-        }
-        .layui-container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        /* 统计卡片样式 */
-        .stat-card {
-            background-color: #fff; /* 卡片背景（白） */
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05); /* 轻微阴影 */
-            padding: 30px;
-            margin-bottom: 20px;
-            text-align: center;
-            transition: box-shadow 0.3s ease;
-        }
-        .stat-card:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1); /*  hover 增强阴影 */
-        }
-        .stat-card .layui-icon {
-            font-size: 40px;
-            color: #1E9FFF; /* 图标颜色（Layui主色） */
-            margin-bottom: 20px;
-        }
-        .stat-card .stat-title {
-            font-size: 16px;
-            color: #666; /* 标题颜色（深灰） */
-            margin-bottom: 15px;
-        }
-        .stat-card .stat-value {
-            font-size: 28px;
-            font-weight: bold;
-            color: #333; /* 数值颜色（黑） */
-        }
-        /* 下方文本框样式 */
-        .welcome-text {
-            background-color: #fff;
-            border: 1px solid #eee;
-            border-radius: 8px;
-            padding: 20px;
-            min-height: 150px;
-            font-size: 14px;
-            color: #666;
-            line-height: 1.8;
-        }
-    </style>
-</head>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('概览')}"></head>
 <body>
-<div class="layui-container">
-    <!-- 顶部统计卡片区域 -->
-    <div class="layui-row">
-        <!-- 已通过白名单玩家数量 -->
-        <div class="layui-col-md4">
-            <div class="stat-card">
-                <i class="layui-icon layui-icon-auz"></i>
-                <div class="stat-title" style="color: green">已通过白名单玩家数量</div>
-                <div class="stat-value" th:text="${passCount}">1,234</div>
-            </div>
-        </div>
-        <!-- 未审核玩家数量 -->
-        <div class="layui-col-md4">
-            <div class="stat-card">
-                <i class="layui-icon layui-icon-user"></i>
-                <div class="stat-title" style="color: #3a3a3a">未审核玩家数量</div>
-                <div class="stat-value" th:text="${unmarkCount}">56</div>
-            </div>
-        </div>
-        <div class="layui-col-md4">
-            <div class="stat-card">
-                <i class="layui-icon layui-icon-close-fill"></i>
-                <div class="stat-title" style="color: red">拒绝玩家数量</div>
-                <div class="stat-value" th:text="${denyCount}">56</div>
-            </div>
-        </div>
+<div class="shell">
+  <aside th:replace="~{fragments/layout :: side('welcome')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">概览</h1>
+        <div class="page-sub">欢迎使用闲趣时坞白名单系统</div>
+      </div>
+      <div class="toolbar">
+        <a class="btn sm" th:href="@{/admin/application}">去审核申请</a>
+      </div>
     </div>
 
-    <!-- 下方文本框区域 -->
-    <div class="layui-row" style="background-color: white">
-        <div class="layui-col-md-12" style="text-align: center">
-            <span style="text-align: center; font-size: 2rem">欢迎使用闲趣时坞白名单系统</span>
-            <div class="welcome-text" style="text-align: left;border: 1px solid green; border-radius: 4px; float: none;display: flex;justify-content: center;">
-                <ul class="layui-list" style="padding: 10%">
-                    <li><i class="layui-icon layui-icon-ok"></i> <span th:text="${'验证邮箱：' + email}"></span></li>
-                    <li><i class="layui-icon layui-icon-ok"></i> 前端框架：Layui</li>
-                    <li><i class="layui-icon layui-icon-ok"></i> 模板引擎：Thymeleaf</li>
-                    <li><i class="layui-icon layui-icon-ok"></i> 后端框架：Spring Boot</li>
-                    <li><i class="layui-icon layui-icon-ok"></i> 持久层：Spring Data JPA</li>
-                    <li><i class="layui-icon layui-icon-ok"></i> 数据库：MySQL</li>
-                </ul>
-            </div>
-        </div>
+    <div class="stats">
+      <div class="stat is-ok">
+        <div class="stat-label">已通过白名单玩家</div>
+        <div class="stat-value" th:text="${passCount} ?: 0">1,234</div>
+      </div>
+      <div class="stat is-warn">
+        <div class="stat-label">未审核玩家</div>
+        <div class="stat-value" th:text="${unmarkCount} ?: 0">56</div>
+      </div>
+      <div class="stat is-bad">
+        <div class="stat-label">拒绝玩家</div>
+        <div class="stat-value" th:text="${denyCount} ?: 0">56</div>
+      </div>
     </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">验证邮箱</div>
+          <div class="card-desc">玩家申请确认邮件由该邮箱发出</div>
+        </div>
+      </div>
+      <div class="badge ok" th:text="${email} ?: '未配置'">admin@example.com</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">快捷入口</div>
+          <div class="card-desc">常用管理功能，一步直达</div>
+        </div>
+      </div>
+      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:0">
+        <div>
+          <a class="card" th:href="@{/admin/application}" style="display:block">
+            <div class="card-title">申请管理</div>
+            <div class="card-desc">审核玩家白名单申请，批量通过或拒绝</div>
+            <div style="margin-top:12px;font-size:13px;color:var(--brand)">进入 →</div>
+          </a>
+        </div>
+        <div>
+          <a class="card" th:href="@{/admin/questions}" style="display:block">
+            <div class="card-title">题目管理</div>
+            <div class="card-desc">维护单选、填空与文本题，设置题目分值</div>
+            <div style="margin-top:12px;font-size:13px;color:var(--brand)">进入 →</div>
+          </a>
+        </div>
+        <div>
+          <a class="card" th:href="@{/admin/answers}" style="display:block">
+            <div class="card-title">答题评审</div>
+            <div class="card-desc">查看玩家答题记录，完成人工评分</div>
+            <div style="margin-top:12px;font-size:13px;color:var(--brand)">进入 →</div>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
 </div>
-
-<!-- 引入Layui核心JS（可选，若需交互功能） -->
-<script src="/layui/layui.js"></script>
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

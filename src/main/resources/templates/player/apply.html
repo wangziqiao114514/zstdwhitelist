@@ -1,658 +1,699 @@
 <!DOCTYPE html>
 <html lang="zh" xmlns:th="http://www.thymeleaf.org">
-
 <head>
-    <meta charset="utf-8">
-    <meta content="IE=edge" http-equiv="X-UA-Compatible">
-    <meta content="" name="keywords">
-    <meta content="" name="author">
-    <meta content="" name="robots">
-    <meta content="width=device-width, initial-scale=1" name="viewport">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>白名单申请 · 闲趣时坞</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <style>
+    .player-main { max-width: 960px; margin: 0 auto; }
+    .player-brand { padding: 0 0 10px; }
+    .player-user { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .player-user .avatar {
+      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--line); background: var(--surface); flex: none;
+    }
+    .player-user .meta {
+      display: flex; flex-direction: column; line-height: 1.25;
+      font-size: 12px; color: var(--muted);
+    }
+    .player-user .meta b { font-size: 13.5px; color: var(--text); font-weight: 600; }
 
-    <!-- PAGE TITLE HERE -->
-    <title>白名单申请</title>
+    .steps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .step {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 12px 6px 7px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--surface);
+      color: var(--muted); font-size: 12.5px;
+    }
+    .step-no {
+      width: 20px; height: 20px; border-radius: 50%; display: grid;
+      place-items: center; background: var(--line); font-size: 11px; font-weight: 650;
+    }
+    .step.is-active { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+    .step.is-active .step-no { background: var(--brand); color: var(--surface); }
+    .step.is-done { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+    .step.is-done .step-no { background: var(--ok); color: var(--surface); }
 
-    <link href="/css/nice-select.css" rel="stylesheet">
-    <link href="/css/lightgallery.min.css" rel="stylesheet">
-    <link href="/css/style.css" rel="stylesheet">
-    <link href="/layui/css/layui.css" rel="stylesheet">
+    .status-row { display: flex; align-items: flex-start; gap: 14px; padding: 6px 0 2px; }
+    .status-icon {
+      width: 42px; height: 42px; border-radius: 50%; flex: none;
+      display: grid; place-items: center; font-size: 20px; font-weight: 700;
+    }
+    .status-icon.ok { background: var(--ok-soft); color: var(--ok); }
+    .status-icon.warn { background: var(--warn-soft); color: var(--warn); }
+    .status-icon.bad { background: var(--bad-soft); color: var(--bad); }
+    .status-text h2 { font-size: 18px; margin-bottom: 3px; }
 
-    <style>
-        .flex-blank {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            padding: 15px;
-            border: 1px solid #eee;
-            border-radius: 4px;
-        }
+    #infoFields { display: flex; flex-direction: column; gap: 14px; }
+    .info-actions { margin-top: 16px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .summary-value { font-size: 13.5px; color: var(--text); overflow-wrap: anywhere; }
+    #infoSummary {
+      padding: 12px 14px; background: var(--surface-2);
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+    }
 
-        .flex-blank input {
-            display: inline-block;
-            width: fit-content;
-            min-width: 80px;
-            max-width: 200px;
-            block-size: auto;
-            flex: 0 1 auto;
-            font-size: 14px;
-            box-sizing: border-box;
-        }
+    .quiz-head { margin-top: 18px; }
+    #questionContainer { margin-top: 18px; }
+    .submit-card {
+      margin-top: 18px; display: flex; align-items: center;
+      justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .q-block { padding: 16px 0; border-bottom: 1px dashed var(--line); }
+    .q-block:first-child { padding-top: 0; }
+    .q-block:last-child { border-bottom: 0; padding-bottom: 0; }
+    .q-title {
+      display: flex; gap: 7px; font-size: 14.5px; font-weight: 600;
+      margin-bottom: 10px; line-height: 1.5;
+    }
+    .q-index { color: var(--brand); font-variant-numeric: tabular-nums; flex: none; }
+    .q-options { display: grid; gap: 8px; }
+    .q-option {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: var(--radius-sm); background: var(--surface);
+      cursor: pointer; font-size: 14px; transition: .15s;
+    }
+    .q-option:hover { border-color: var(--brand-2); background: var(--surface-2); }
+    .q-option input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--brand); flex: none; }
+    .q-option.is-checked { border-color: var(--brand); background: var(--brand-soft); }
+    .q-blank {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 14px; color: var(--text-2); line-height: 1.8;
+    }
+    .q-blank .input { width: auto; min-width: 140px; flex: 1 1 140px; max-width: 300px; }
+    .quiz-progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .quiz-progress > div {
+      display: block; height: 100%; width: 0; border-radius: inherit;
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      transition: width .2s;
+    }
 
-        /* 可选：调整标题与容器的间距 */
-        .form-label p {
-            margin-bottom: 5px;
-        }
-    </style>
+    .about-text { margin: 0 0 12px; color: var(--text-2); font-size: 13.5px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .about-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .fact {
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 9px 12px; display: flex; justify-content: space-between;
+      gap: 8px; font-size: 12.5px; color: var(--muted);
+    }
+    .fact b { color: var(--text); font-weight: 600; }
+    .page-foot { margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted); }
 
+    @media (max-width: 880px) {
+      .player-main { padding: 18px 16px 40px; }
+      .player-user { width: 100%; }
+      .player-user .meta { margin-right: auto; }
+      .steps { gap: 6px; }
+      .step { padding: 5px 10px 5px 6px; font-size: 12px; }
+      .status-row { gap: 10px; }
+      .form-grid, .summary-grid, .about-facts { grid-template-columns: 1fr; }
+      .q-blank .input { max-width: none; }
+    }
+  </style>
 </head>
-
 <body>
-<div id="preloader">
-    <div class="lds-ripple">
-        <div></div>
-        <div></div>
+<div class="main player-main">
+  <div class="topbar">
+    <div>
+      <div class="brand player-brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-name">闲趣时坞</div>
+          <div class="brand-sub">Minecraft 白名单</div>
+        </div>
+      </div>
+      <h1 class="page-title">白名单申请</h1>
+      <div class="page-sub">填写问卷并提交，管理审核通过后即可进入服务器</div>
     </div>
+
+    <div class="player-user">
+      <img class="avatar" th:if="${avatar != null}" id="avatarImg" src="/picture/5.png" th:attr="data-avatar=${avatar}" alt="QQ 头像">
+      <img class="avatar" th:if="${avatar == null}" th:src="@{/picture/5.png}" alt="默认头像">
+      <div class="meta">
+        <b th:if="${session.mcName != null}" th:text="${session.mcName}">玩家ID</b>
+        <span th:if="${session.qq != null}" th:text="${'QQ ' + session.qq}">QQ</span>
+      </div>
+      <a class="btn ghost sm" th:href="@{/player/logout}">重新输入qq和游戏id</a>
+    </div>
+  </div>
+
+  <!-- 已申请：只展示状态与分数 -->
+  <section class="card" th:if="${session.apply != null}">
+    <div class="card-head">
+      <div>
+        <div class="card-title">申请状态</div>
+        <div class="card-desc">你的白名单申请进度</div>
+      </div>
+      <span class="badge ok" th:if="${session.apply == 1}">已通过</span>
+      <span class="badge warn" th:if="${session.apply == 2}">待审核</span>
+      <span class="badge bad" th:if="${session.apply == 3}">已拒绝</span>
+    </div>
+
+    <div class="status-row">
+      <div class="status-icon ok" th:if="${session.apply == 1}" aria-hidden="true">✓</div>
+      <div class="status-icon warn" th:if="${session.apply == 2}" aria-hidden="true">…</div>
+      <div class="status-icon bad" th:if="${session.apply == 3}" aria-hidden="true">!</div>
+      <div class="status-icon warn" th:if="${session.apply > 3 || session.apply < 1}" aria-hidden="true">?</div>
+      <div class="status-text">
+        <h2 th:if="${session.apply == 1}">你已经通过申请了</h2>
+        <h2 th:if="${session.apply == 2}">申请正在处理中</h2>
+        <h2 th:if="${session.apply == 3}">你的申请被拒绝了</h2>
+        <h2 th:if="${session.apply > 3 || session.apply < 1}">申请状态出错，请联系管理</h2>
+        <p class="hint" th:if="${session.apply == 1}">白名单已添加，可以进入服务器游玩。</p>
+        <p class="hint" th:if="${session.apply == 2}">申请已提交，请耐心等待管理审核。</p>
+        <p class="hint" th:if="${session.apply == 3}">本次申请未通过，如有疑问请联系管理。</p>
+        <p class="hint" th:if="${session.apply > 3 || session.apply < 1}">请重新登录或联系管理员核对申请记录。</p>
+      </div>
+    </div>
+
+    <div class="stats" th:if="${session.apply == 1 || session.apply == 3}">
+      <div class="stat" th:classappend="${session.apply == 1} ? ' is-ok' : ' is-bad'">
+        <div class="stat-label">答题得分</div>
+        <div class="stat-value" th:text="${session.score}">0</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <a class="btn" th:href="@{/player/logout}">重新输入qq和游戏id</a>
+    </div>
+  </section>
+
+  <!-- 未申请：分步登记 + 答题 -->
+  <div th:if="${session.apply == null}">
+    <div class="steps" aria-label="申请步骤">
+      <div class="step is-active"><span class="step-no">1</span>登记信息</div>
+      <div class="step"><span class="step-no">2</span>填写问卷</div>
+      <div class="step"><span class="step-no">3</span>提交审核</div>
+    </div>
+
+    <form id="questionForm">
+      <input type="hidden" name="code" id="code">
+
+      <section class="card" id="infoCard">
+        <div class="card-head">
+          <div>
+            <div class="card-title">登记信息</div>
+            <div class="card-desc">地址仅用于统计数据，请如实选择</div>
+          </div>
+          <span class="badge">第 1 步</span>
+        </div>
+
+        <div class="err" id="formErr" role="alert" style="display:none"></div>
+
+        <div id="infoFields">
+          <div class="form-grid">
+            <div class="field">
+              <label for="provinceSelect">省份</label>
+              <select class="select" id="provinceSelect" required>
+                <option value="">请选择省份</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="citySelect">城市</label>
+              <select class="select" id="citySelect" disabled required>
+                <option value="">请选择城市</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="districtSelect">区县</label>
+              <select class="select" id="districtSelect" disabled required>
+                <option value="">请选择区县</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="description">来历（尽量具体，如b站视频bv号）</label>
+            <textarea class="textarea" id="description" name="description" rows="3"
+                      placeholder="例如：B站视频 BV1xxxxxxxxx / 朋友推荐 / 贴吧帖子" required></textarea>
+            <div class="hint">写清楚你从哪里知道我们，方便管理审核。</div>
+          </div>
+        </div>
+
+        <div id="infoSummary" style="display:none">
+          <div class="summary-grid">
+            <div>
+              <div class="hint">地址</div>
+              <div class="summary-value" id="summaryRegion">—</div>
+            </div>
+            <div>
+              <div class="hint">来历</div>
+              <div class="summary-value" id="summaryDesc">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar info-actions">
+          <button id="getQuestion" class="btn primary" type="button">打开白名单问卷</button>
+          <span class="hint" id="infoHint">地址与来由仅用于统计，不会公开展示。</span>
+        </div>
+      </section>
+
+      <div id="quizSection" style="display:none">
+        <section class="card quiz-head">
+          <div class="card-head" style="margin-bottom:10px">
+            <div>
+              <div class="card-title">白名单问卷</div>
+              <div class="card-desc" id="quizMeta">共 0 题 · 已答 0 题</div>
+            </div>
+            <span class="badge">第 2 步</span>
+          </div>
+          <div class="quiz-progress"><div id="quizBar"></div></div>
+        </section>
+
+        <div id="questionContainer"></div>
+
+        <section class="card submit-card">
+          <div>
+            <div class="card-title">确认并提交</div>
+            <div class="card-desc">提交后无法修改，请确认所有题目已作答。</div>
+          </div>
+          <button id="putQuestion" class="btn primary" type="button" style="display:none">提交答案</button>
+        </section>
+      </div>
+    </form>
+  </div>
+
+  <section class="card about-card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">关于我们</div>
+        <div class="card-desc">闲趣时坞 · 正版生存服</div>
+      </div>
+      <span class="badge">群号 538751386</span>
+    </div>
+    <p class="about-text">
+      这是一个普普通通、爱好和平的正版服务器。你可以在这里发展科技、建造小屋养老，也可以认识一群可爱的伙伴。
+    </p>
+    <div class="tag-row">
+      <span class="badge">养老</span>
+      <span class="badge">生存</span>
+      <span class="badge">轻科技</span>
+      <span class="badge">正版</span>
+      <span class="badge">长期</span>
+    </div>
+    <div class="about-facts">
+      <div class="fact"><span>正版验证</span><b>开启</b></div>
+      <div class="fact"><span>白名单系统</span><b>开启</b></div>
+      <div class="fact"><span>服务器群</span><b>538751386</b></div>
+    </div>
+  </section>
+
+  <div class="page-foot">@闲趣时坞 · qq群号 538751386</div>
 </div>
 
-<div id="main-wrapper">
-    <div class="header" style="margin-left: 0;padding-left: 0">
-        <div class="header-content">
-
-            <nav class="navbar navbar-expand">
-                <div class="collapse navbar-collapse justify-content-between">
-                    <div class="header-left">
-
-                        <div class="dashboard_bar text-primary">
-                            闲趣时坞
-                        </div>
-
-                    </div>
-
-                    <h2 class="text-primary">
-                        白名单申请
-                    </h2>
-                    <ul class="navbar-nav header-right">
-                        <li class="nav-item dropdown header-profile">
-                            <a class="nav-link" data-bs-toggle="dropdown" href="javascript:void(0);" role="button">
-                                <img alt="" th:if="${avatar == null}" src="/picture/5.png">
-                                <img th:if="${avatar != null}" th:src="@{'data:image/jpeg;base64,' + ${avatar}}">
-                            </a>
-                            <div class="dropdown-menu dropdown-menu-end">
-                                <a class="dropdown-item ai-icon" th:if="${session.qq != null}">
-                                    <span class="ms-2" th:text="${session.qq}"></span>
-                                </a>
-                                <a class="dropdown-item ai-icon" th:if="${session.mcName != null}">
-                                    <span class="ms-2" th:text="${session.mcName}"></span>
-                                </a>
-                                <a class="dropdown-item ai-icon" href="/player/logout">
-                                    <span class="ms-2">重新输入qq和游戏id</span>
-                                </a>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-        </div>
-    </div>
-
-    <div class="content-body" style="margin-left: 0">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-xl-4">
-                    <div class="row">
-                        <div class="col-xl-12">
-                            <div class="widget-timeline dlab-scroll style-1 ps ps--active-y p-3" id="DZ_W_TimeLine02">
-                                <ul class="timeline">
-                                    <li>
-                                        <div class="timeline-badge primary"></div>
-                                        <a class="timeline-panel text-muted" href="javascript:void(0);">
-                                            <span>最近</span>
-                                            <h6 class="mb-0">8周目合拍照<img alt=""
-                                                                             class="img-fluid w-100"
-                                                                             src="/pic/1-1.png"></h6>
-                                            <p class="mb-0">来也匆匆，去也匆匆</p>
-                                            <h6 class="mb-0">8周目刚开始时<img alt=""
-                                                                                            class="img-fluid w-100"
-                                                                                            src="/pic/1_1.png"></h6>
-                                            <p class="mb-0">机械动力，太卡了XwX</p>
-                                        </a>
-
-                                    </li>
-                                    <li>
-                                        <div class="timeline-badge info"></div>
-                                        <a class="timeline-panel text-muted" href="javascript:void(0);">
-                                            <span>早些时候……</span>
-                                            <h6 class="mb-0">玩家合影！
-                                                <img alt="" class="img-fluid mb-2 w-100" src="/pic/2.jpeg">
-                                                <img alt="" class="img-fluid w-100" src="/pic/2-1.png">
-                                            </h6>
-                                            <p class="mb-0">还记得这是第几周目吗~</p>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <div class="timeline-badge danger"></div>
-                                        <a class="timeline-panel text-muted" href="javascript:void(0);">
-                                            <span>这是四周目~</span>
-                                            <h6 class="mb-0">天境奇景~
-                                                <img alt="" class="img-fluid mb-2 w-100" src="/pic/3.png">
-                                                <img alt="" class="img-fluid w-100" src="/pic/3-1.png">
-                                            </h6>
-                                            <p class="mb-0">itt3神力</p>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <div class="timeline-badge success">
-                                        </div>
-                                        <a class="timeline-panel text-muted" href="javascript:void(0);">
-                                            <span>还发生了……</span>
-                                            <h6 class="mb-0">❤impact启动❤
-                                                <img alt="" class="img-fluid mb-2 w-100" src="/pic/4.png">
-                                                <img alt="" class="img-fluid w-100" src="/pic/4-1.jpeg">
-                                            </h6>
-                                            <p class="mb-0">某鸢：我的战绩</p>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <div class="timeline-badge warning"></div>
-                                        <a class="timeline-panel text-muted" href="javascript:void(0);">
-                                            <span>依然四周目</span>
-                                            <h6 class="mb-0">开会
-                                                <img alt="" class="img-fluid mb-2 w-100" src="/pic/5.jpeg">
-                                                <img alt="" class="img-fluid w-100" src="/pic/5-1.jpeg">
-                                            </h6>
-                                            <p class="mb-0">讨论如何开impact（bushi）</p>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-xl-8">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="profile-tab">
-                                <div class="custom-tab-1">
-                                    <ul class="nav nav-tabs">
-                                        <li class="nav-item"><a class="nav-link active show" data-bs-toggle="tab"
-                                                                href="#about-me">关于我们</a></li>
-                                        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab"
-                                                                href="#profile-settings">白名单申请</a></li>
-                                    </ul>
-                                    <div class="tab-content">
-                                        <div class="tab-pane fade active show" id="about-me">
-                                            <div class="profile-about-me">
-                                                <div class="pt-4 border-bottom-1 pb-3">
-                                                    <h4 class="text-primary">关于我们</h4>
-                                                    <p class="mb-0">
-                                                        这是一个普普通通，爱好涩涩(划掉)和平的正版服务器。在这里，你可以看到许多你未曾见闻的东西……</p>
-                                                    <p class="mb-0">
-                                                        你可以在闲趣时坞简单地发展发展科技，打造属于自己的全自动生产线（造成卡服的时候还能体验到被管理破门而入的快感）；</p>
-                                                    <p class="mb-0">
-                                                        也可以拿起你的鱼竿，建造一个简单温馨的小房子，然后开始养老（虽然你每次挂机回来大概率都会发现自己被绑着）；</p>
-                                                    <p class="mb-0">
-                                                        当然也可以拿起你的绳子到处去绑人（虽然但是，还是小心别把人惹恼了比较好……）；</p>
-                                                    <p class="mb-0">
-                                                        当然！你也可以去找几个可爱的宠物，亦或者是……去当宠物……❤</p>
-                                                </div>
-                                            </div>
-                                            <div class="profile-skills mb-5">
-                                                <h4 class="text-primary mb-2">服务器标签</h4>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">养老</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">生存</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">轻科技</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">捆绑</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">涩涩</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">正版</a>
-                                                <a class="btn btn-primary light btn-xs mb-1" href="javascript:void(0);">长期</a>
-                                            </div>
-                                            <div class="profile-lang  mb-5">
-                                                <h4 class="text-primary mb-2">服务器文档</h4>
-                                                <a class="text-muted pe-3 f-s-16" href="javascript:void(0);"><i
-                                                        class="flag-icon flag-icon-us"></i> 请加群获取</a>
-                                            </div>
-                                            <div class="profile-personal-info">
-                                                <h4 class="text-primary mb-4">服务器目前状态</h4>
-                                                <div class="row mb-2">
-                                                    <div class="col-sm-3 col-5">
-                                                        <h5 class="f-w-500">正版验证 <span class="pull-end">:</span>
-                                                        </h5>
-                                                    </div>
-                                                    <div class="col-sm-9 col-7"><span>开启</span>
-                                                    </div>
-                                                </div>
-                                                <div class="row mb-2">
-                                                    <div class="col-sm-3 col-5">
-                                                        <h5 class="f-w-500">白名单系统 <span class="pull-end">:</span>
-                                                        </h5>
-                                                    </div>
-                                                    <div class="col-sm-9 col-7"><span>开启</span>
-                                                    </div>
-                                                </div>
-                                                <div class="row mb-2">
-                                                    <div class="col-sm-3 col-5">
-                                                        <h5 class="f-w-500">服务器群 <span class="pull-end">:</span>
-                                                        </h5>
-                                                    </div>
-                                                    <div class="col-sm-9 col-7"><span>538751386</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="tab-pane fade" id="profile-settings">
-                                            <div class="pt-3">
-                                                <div class="settings-form" th:if="${session.apply == null}">
-                                                    <form id="questionForm" enctype="multipart/form-data">
-	                                                    <input type="hidden" name="code" id="code">
-                                                        <div class="row" id="addressSelect">
-                                                            <h4 class="text-primary">
-                                                                <label class="form-label">请登记你的地址（仅用于统计数据）</label>
-                                                            </h4>
-                                                            <div class="mb-3 col-xl-4">
-                                                                <select class="form-control form-select wide"
-                                                                        id="provinceSelect"
-                                                                        onchange="changeNext(this,$('#citySelect'))"
-                                                                        required>
-                                                                    <option value="">请选择省份</option>
-                                                                </select>
-                                                            </div>
-                                                            <div class="mb-3 col-xl-4">
-                                                                <select class="form-control form-select wide" disabled
-                                                                        id="citySelect"
-                                                                        onchange="changeNext(this,$('#districtSelect'))"
-                                                                        required>
-                                                                    <option value="">请选择城市</option>
-                                                                </select>
-                                                            </div>
-                                                            <div class="mb-3 col-xl-4">
-                                                                <select class="form-control form-select wide" disabled
-                                                                        id="districtSelect"
-                                                                        onchange="updateCode(this)"
-                                                                        required>
-                                                                    <option value="">请选择区县</option>
-                                                                </select>
-                                                            </div>
-                                                            <h4 class="text-primary">
-                                                                <label class="form-label">来历（尽量具体，如b站视频bv号）</label>
-                                                            </h4>
-                                                            <div class="mb-3 ">
-                                                                <input type="text" class="form-control" id="description">
-                                                            </div>
-                                                        </div>
-                                                        <button id="getQuestion" class="btn btn-primary" type="button" style="margin-bottom: 20px">打开白名单问卷</button>
-                                                        <div class="row" id="questionContainer">
-
-                                                        </div>
-	                                                    <button id="putQuestion" class="btn btn-primary" type="button" style="display:none;">提交答案</button>
-                                                    </form>
-                                                </div>
-	                                            <div th:if="${session.apply != null}">
-		                                            <h2 class="text-primary" th:if="${session.apply == 1}">你已经通过申请了</h2>
-		                                            <h2 class="text-primary" th:if="${session.apply == 2}">申请正在处理中</h2>
-		                                            <h2 class="text-primary" th:if="${session.apply == 3}">你的申请被拒绝了</h2>
-		                                            <h2 class="text-primary" th:if="${session.apply > 3 || session.apply < 1}">申请状态出错，请联系管理</h2>
-                                                    <h2 class="text-primary" th:if="${session.apply == 1 || session.apply == 3}" th:text="${'答题得分：' + session.score}"></h2>
-	                                            </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="footer">
-        <div class="copyright">
-            <p>@闲趣时坞 qq群号538751386</p>
-        </div>
-    </div>
-</div>
-
-<script id="questionData" type="text/html">
-	<div>
-		{{# if(d.optionQuestions != null) { }}
-		<h4 class="text-primary">一、选择题</h4>
-		<div class="mb-3" id="optionContainer"></div>
-		{{# } }}
-
-		{{# if(d.blankQuestions != null) { }}
-		<h4 class="text-primary">二、填空题</h4>
-		<div class="mb-3" id="blankContainer"></div>
-		{{# } }}
-
-		{{# if(d.textQuestions != null) { }}
-		<h4 class="text-primary">三、简答题</h4>
-		<div class="mb-3" id="textareaContainer"></div>
-		{{# } }}
-	</div>
-</script>
-
-<script id="optionTpl" type="text/html">
-    {{# for(let i = 0; i < d.optionQuestions.length; i++) { }}
-    <div class="form-label" style="width: 100%; margin-bottom: 10px">
-	    <input type="hidden" class="question-id" value="{{d.optionQuestions[i].id}}">
-        <span style="font-size: medium">{{(i+1) + '. ' + d.optionQuestions[i].title}}</span>
-	    {{# const options = JSON.parse(d.optionQuestions[i].options) }}
-        {{# for(let j = 0; j < options.length; j++) { }}
-        <div class="layui-form-item" style="position: relative; margin-bottom: 10px; display: flex; align-items: center;">
-
-            <div class="layui-input-inline" style="width: auto; height:100%; text-align: left;">
-                <input type="checkbox" class="form-check-input option-checkbox" style="padding:55%;">
-            </div>
-            <div class="layui-input-inline" style="width: 100%">
-                <input type="text" class="form-control option-input" readOnly value="{{options[j]}}">
-            </div>
-        </div>
-        {{# } }}
-    </div>
-    {{# } }}
-</script>
-<script id="blankTpl" type="text/html">
-	{{# for(let i = 0; i < d.blankQuestions.length; i++) { }}
-	<div class="form-label" style="width: 100%; margin-bottom: 10px">
-		<input type="hidden" class="question-id" value="{{d.blankQuestions[i].id}}">
-		<span style="font-size: medium">{{(i+1) + '. ' + d.blankQuestions[i].title}}</span>
-		<div class="layui-form-item flex-blank">
-			{{# const options = JSON.parse(d.blankQuestions[i].options) }}
-			{{# for(let j = 0; j < options.length; j++) { }}
-
-			{{# if(options[j] === '${}') { }}
-			<input type="text" class="form-control blank-answer" placeholder="请输入答案">
-			{{# } else { }}
-			<span>{{options[j]}}</span>
-			{{# } }}
-
-			{{# } }}
-		</div>
-	</div>
-	{{# } }}
-</script>
-<script id="textareaTpl" type="text/html">
-	{{# for(let i = 0; i < d.textQuestions.length; i++) { }}
-	<div class="form-label" style="width: 100%; margin-bottom: 10px">
-		<input type="hidden" class="question-id" value="{{d.textQuestions[i].id}}">
-		<span style="font-size: medium">{{(i+1) + '. ' + d.textQuestions[i].title}}</span>
-		<div class="layui-form-item">
-			<textarea class="form-text text-answer" style="width: 100%" rows="3"></textarea>
-		</div>
-	</div>
-	{{# } }}
-</script>
-
-<script src="/js/jquery.3.6.0.js"></script>
-<script src="/js/global.min.js"></script>
-<script src="/js/custom.min.js"></script>
-<script src="/js/sweetalert.js"></script>
-<script src="/js/styleSwitcher.js"></script>
-<script src="/layui/layui.js"></script>
-<script src="/js/bootstrap-select.min.js"></script>
-
+<script th:src="@{/js/app.js}"></script>
 <script>
+(function () {
+  'use strict';
 
-    function initCascader() {
-        // 加载省份数据
-        $.ajax({
-            url: "/api/region/findRegion",
-            type: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({level: 1}),
-            success: function (data) {
-                if (data.code === 200) {
-                    const $province = $('#provinceSelect');
-                    $province.empty().append('<option value="">请选择省份</option>');
-                    data.data.forEach(region => {
-                        $province.append($('<option></option>').val(region.code).text(region.name));
-                    });
-                }
-            },
-            error: function () {
-                console.error('省份数据加载失败');
-            }
-        });
-    }
-    $(document).ready(function () {
-        initCascader()
-    })
-    function updateCode(input) {
-        $('#code').val(Number.parseInt(input.value))
-    }
-    function changeNext(input, next) {
-        if (input != null) {
-            if (next != null) {
-                if (!input.value) return
-                $.ajax({
-                    url: "/api/region/findRegion",
-                    type: "POST",
-                    contentType: "application/json",
-                    data: JSON.stringify({parentCode: input.value}),
-                    success: function (data) {
-                        if (data.code === 200) {
-                            next.empty().append('<option value="">请选择</option>')
-                            next.prop('disabled', false)
-                            data.data.forEach(region => {
-                                next.append(
-                                    $('<option></option>')
-                                        .val(region.code)
-                                        .text(region.name)
-                                )
-                            })
-                        }
-                    },
-                    error: function () {
-                        $('#provinceSelect').html('<option value="">数据加载失败</option>');
-                        console.error('区域数据加载异常');
-                    }
-                });
-            }
+  // 头像 base64 放在 data 属性里再拼，避免 SpringEL 字符串拼接 10 万字符上限
+  var avatarImg = document.getElementById('avatarImg');
+  if (avatarImg && avatarImg.dataset.avatar) {
+    avatarImg.src = 'data:image/jpeg;base64,' + avatarImg.dataset.avatar;
+  }
+
+  var $ = UI.$;
+  var $$ = UI.$$;
+
+  var quizOpen = false;
+  var questionData = null;
+  var submitting = false;
+
+  function postJson(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) {
+        UI.toast('登录已失效，请重新登录', 'bad');
+        setTimeout(function () { location.href = '/player/login'; }, 900);
+        var err = new Error('unauthorized');
+        err.unauthorized = true;
+        throw err;
+      }
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (data && data.code !== undefined && data.code !== 200) {
+          var e = new Error(data.msg || '操作失败');
+          e.server = true;
+          throw e;
         }
+        if (!res.ok) throw new Error('操作失败');
+        return data || {};
+      });
+    }, function () {
+      throw new Error('网络异常，请重试');
+    });
+  }
+
+  function showError(msg) {
+    var el = $('#formErr');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    var el = $('#formErr');
+    el.textContent = '';
+    el.style.display = 'none';
+  }
+
+  function setStep(n) {
+    $$('.step').forEach(function (el, i) {
+      el.classList.toggle('is-active', i + 1 === n);
+      el.classList.toggle('is-done', i + 1 < n);
+    });
+  }
+
+  function resetSelect(select, placeholder) {
+    select.innerHTML = '<option value="">' + placeholder + '</option>';
+    select.disabled = true;
+  }
+
+  function fillRegion(select, payload, placeholder) {
+    return postJson('/api/region/findRegion', payload).then(function (data) {
+      select.innerHTML = '<option value="">' + placeholder + '</option>';
+      (data.data || []).forEach(function (region) {
+        var option = document.createElement('option');
+        option.value = region.code;
+        option.textContent = region.name;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+    });
+  }
+
+  function clearCode() {
+    $('#code').value = '';
+  }
+
+  function selectedText(id) {
+    var select = document.getElementById(id);
+    if (!select || select.selectedIndex < 0) return '';
+    return select.options[select.selectedIndex].text;
+  }
+
+  function regionText() {
+    return [selectedText('provinceSelect'), selectedText('citySelect'), selectedText('districtSelect')]
+      .filter(function (s) { return s && s !== '请选择省份' && s !== '请选择城市' && s !== '请选择区县' && s !== '请选择'; })
+      .join(' / ');
+  }
+
+  function blockAnswered(block) {
+    var type = Number(block.dataset.qtype);
+    if (type === 1) {
+      return $$('.option-checkbox', block).some(function (box) { return box.checked; });
     }
-    function adjustInputWidth($input) {
-        const value = $input.val().trim() || '请输入答案';
-
-        // 获取输入框的字体样式（确保与span一致）
-        const fontStyle = {
-            fontFamily: $input.css('font-family'),
-            fontSize: $input.css('font-size'),
-            fontWeight: $input.css('font-weight'),
-            lineHeight: $input.css('line-height'),
-            whiteSpace: 'nowrap'  // 不换行，确保文字一行显示
-        };
-
-        // 创建隐藏的span元素（用于计算文字宽度）
-        const $span = $('<span></span>')
-            .text(value)
-            .css(fontStyle)
-            .css({
-                visibility: 'hidden',  // 隐藏但保留布局
-                position: 'absolute',  // 脱离文档流，不影响页面
-                top: '-9999px'         // 放到页面外，避免干扰
-            });
-
-        // 添加span到页面（必须添加才能获取宽度）
-        $('body').append($span);
-        // 获取文字宽度（span的outerWidth，不含边框）
-        const textWidth = $span.outerWidth();
-        // 移除span（避免占用内存）
-        $span.remove();
-
-        // 计算输入框的内边距总和（左右padding）
-        const paddingLeft = parseInt($input.css('padding-left'));
-        const paddingRight = parseInt($input.css('padding-right'));
-        const totalPadding = paddingLeft + paddingRight;
-
-        // 计算输入框需要的宽度（文字宽度 + 内边距）
-        const inputWidth = textWidth + totalPadding + 5;
-        // 获取最小宽度（避免输入框过窄）
-        const minWidth = parseInt($input.css('min-width'));
-
-        // 设置输入框宽度（取最大值，不小于最小宽度）
-        $input.css('width', Math.max(inputWidth, minWidth) + 'px');
+    if (type === 2) {
+      var blanks = $$('.blank-answer', block);
+      return blanks.length > 0 && blanks.every(function (input) { return input.value.trim() !== ''; });
     }
-    var resData;
-    $('#getQuestion').on('click', function (){
-	    if($('#getQuestion').text() === '重置答案'){
-            loadQuestion(resData)
-		    return
-	    }
-        var code = $('#code').val();
-        var description = $('#description').val()
-        $.ajax({
-            url: '/api/answer/getQuestion',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({code:code, description: description}),
-            success: function (res) {
-                if (res.code === 200) {
-                    resData = res.data;
-					$('#addressSelect').hide()
-	                $('#getQuestion').text('重置答案')
-	                $('#putQuestion').show()
-                    loadQuestion(res.data)
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: '失败',
-                        text: res.msg,
-                        showConfirmButton: true
-                    });
-                }
-            },
-            error: function () {
-                Swal.fire({
-                    icon: 'error',
-                    title: '失败',
-                    text: '操作失败',
-                    showConfirmButton: true
-                });
-            }
-        });
-    })
+    if (type === 3) {
+      var textarea = $('.text-answer', block);
+      return !!textarea && textarea.value.trim() !== '';
+    }
+    return false;
+  }
 
-    var answerJson = [];
-    $('#putQuestion').on('click', function (){
-        answerJson = [];
-        var $questionContainer = $('#questionContainer');
-        $questionContainer.find('#optionContainer .form-label').each(function (){
-            var answer = {}
-	        var check = [];
-	        $(this).find('.option-checkbox').each(function (){
-                check.push($(this).prop('checked'))
-	        })
-            answer['id'] = Number.parseInt($(this).find('.question-id').val());
-            answer['type'] = 1;
-	        answer['answer'] = JSON.stringify(check);
-            answerJson.push(answer)
-        })
+  function updateProgress() {
+    var blocks = $$('#questionContainer .q-block');
+    var done = blocks.filter(blockAnswered).length;
+    $('#quizMeta').textContent = '共 ' + blocks.length + ' 题 · 已答 ' + done + ' 题';
+    $('#quizBar').style.width = blocks.length ? (done / blocks.length * 100) + '%' : '0%';
+  }
 
-        $questionContainer.find('#blankContainer .form-label').each(function (){
-            var answer = {}
-            var blank = [];
-            $(this).find('.blank-answer').each(function (){
-                blank.push($(this).val())
-            })
-            answer['id'] = Number.parseInt($(this).find('.question-id').val());
-            answer['type'] = 2;
-            answer['answer'] = JSON.stringify(blank);
-            answerJson.push(answer)
-        })
+  function countMissing() {
+    return $$('#questionContainer .q-block').filter(function (block) {
+      return !blockAnswered(block);
+    }).length;
+  }
 
-        $questionContainer.find('#textareaContainer .form-label').each(function (){
-            var answer = {}
-            answer['id'] = Number.parseInt($(this).find('.question-id').val());
-            answer['type'] = 3;
-            $(this).find('.text-answer').each(function (){
-                answer['answer'] = $(this).val()
-            })
-            answerJson.push(answer)
-        })
-        Swal.fire({
-            title: "确认提交答案？",
-            text: "一经提交将无法更改",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonText: "确定",
-            cancelButtonText: "取消",
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            reverseButtons: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $('#putQuestion').prop('disabled', true)
-                $.ajax({
-                    url: '/api/answer/putQuestion',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(answerJson),
-                    success: function (res) {
-                        if (res.code === 200) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: '成功',
-                                text: res.msg,
-                                showConfirmButton: true
-                            }).then(() => {
-                                location.reload()
-                            });
-                        } else {
-                            Swal.fire({
-                                icon: 'error',
-                                title: '失败',
-                                text: res.msg,
-                                showConfirmButton: true
-                            });
-                            $('#putQuestion').prop('disabled', false)
-                        }
-                    },
-                    error: function () {
-                        Swal.fire({
-                            icon: 'error',
-                            title: '失败',
-                            text: "操作失败",
-                            showConfirmButton: true
-                        });
-                        $('#putQuestion').prop('disabled', false)
-                    }
-                });
-                Swal.fire({
-                    icon: 'warning',
-                    title: '提交中……',
-                    text: '请稍等几秒',
-                    showConfirmButton: false
-                });
-            }
-        });
-    })
-    function loadQuestion(data) {
-        var questionDom = layui.laytpl($('#questionData').html()).render(data);
-        var $questionDom = $(questionDom);
-        var textareaData = null, optionData = null, blankData = null;
-        if(data.textQuestions){
-            textareaData = layui.laytpl($('#textareaTpl').html()).render(data);
-        }
-        if(data.optionQuestions){
-            optionData = layui.laytpl($('#optionTpl').html()).render(data);
-        }
-        if(data.blankQuestions) {
-            blankData = layui.laytpl($('#blankTpl').html()).render(data);
-        }
-        $questionDom.find('#textareaContainer').html(textareaData)
-        $questionDom.find('#optionContainer').html(optionData)
-        $questionDom.find('#blankContainer').html(blankData)
+  function sectionCard(title, desc, body) {
+    return '<section class="card">' +
+      '<div class="card-head"><div>' +
+      '<div class="card-title">' + title + '</div>' +
+      '<div class="card-desc">' + desc + '</div>' +
+      '</div></div>' + body + '</section>';
+  }
 
-        var $questionContainer = $('#questionContainer');
-        $questionContainer.html($questionDom.html());
-        $questionContainer.on('input', '#blankContainer .form-control', function () {
-            adjustInputWidth($(this));
-        });
-        $('#questionContainer #blankContainer .form-control').each(function () {
-            adjustInputWidth($(this));
-        });
+  function parseOptions(raw) {
+    try {
+      var list = JSON.parse(raw || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function buildOptionQuestion(question, index) {
+    var options = parseOptions(question.options);
+    var rows = options.map(function (text) {
+      return '<label class="q-option">' +
+        '<input type="checkbox" class="option-checkbox">' +
+        '<span>' + UI.esc(text) + '</span>' +
+        '</label>';
+    }).join('');
+    return '<div class="q-block" data-qid="' + Number(question.id) + '" data-qtype="1">' +
+      '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' +
+      '<span>' + UI.esc(question.title) + '</span></div>' +
+      '<div class="q-options">' + (rows || '<div class="hint">该题暂无选项，请联系管理。</div>') + '</div>' +
+      '</div>';
+  }
+
+  function buildBlankQuestion(question, index) {
+    var options = parseOptions(question.options);
+    var parts = options.map(function (text) {
+      if (text === '${}') {
+        return '<input type="text" class="input blank-answer" placeholder="请输入答案" autocomplete="off">';
+      }
+      return '<span>' + UI.esc(text) + '</span>';
+    }).join('');
+    return '<div class="q-block" data-qid="' + Number(question.id) + '" data-qtype="2">' +
+      '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' +
+      '<span>' + UI.esc(question.title) + '</span></div>' +
+      '<div class="q-blank">' + (parts || '<span class="hint">该题暂无作答项，请联系管理。</span>') + '</div>' +
+      '</div>';
+  }
+
+  function buildTextQuestion(question, index) {
+    return '<div class="q-block" data-qid="' + Number(question.id) + '" data-qtype="3">' +
+      '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' +
+      '<span>' + UI.esc(question.title) + '</span></div>' +
+      '<textarea class="textarea text-answer" rows="3" placeholder="请输入你的回答"></textarea>' +
+      '</div>';
+  }
+
+  function renderQuestions(data) {
+    var wrap = $('#questionContainer');
+    var parts = [];
+    var optionList = data && Array.isArray(data.optionQuestions) ? data.optionQuestions : [];
+    var blankList = data && Array.isArray(data.blankQuestions) ? data.blankQuestions : [];
+    var textList = data && Array.isArray(data.textQuestions) ? data.textQuestions : [];
+
+    if (optionList.length) {
+      parts.push(sectionCard('一、选择题', '共 ' + optionList.length + ' 题 · 可多选，请勾选所有正确选项',
+        optionList.map(buildOptionQuestion).join('')));
+    }
+    if (blankList.length) {
+      parts.push(sectionCard('二、填空题', '共 ' + blankList.length + ' 题 · 每空填写一个答案',
+        blankList.map(buildBlankQuestion).join('')));
+    }
+    if (textList.length) {
+      parts.push(sectionCard('三、简答题', '共 ' + textList.length + ' 题 · 请简要作答',
+        textList.map(buildTextQuestion).join('')));
     }
 
+    var total = optionList.length + blankList.length + textList.length;
+    if (!total) {
+      wrap.innerHTML = '<section class="card"><div class="empty">' +
+        '<div class="ico">◫</div><p>暂无题目，请联系管理员</p></div></section>';
+      $('#quizMeta').textContent = '暂无可作答题目';
+      $('#quizBar').style.width = '0%';
+      $('#putQuestion').style.display = 'none';
+      $('#putQuestion').disabled = true;
+      return;
+    }
+
+    wrap.innerHTML = parts.join('');
+    $('#putQuestion').style.display = '';
+    $('#putQuestion').disabled = false;
+    updateProgress();
+  }
+
+  function enterQuiz() {
+    $('#infoFields').style.display = 'none';
+    $('#infoSummary').style.display = 'block';
+    $('#summaryRegion').textContent = regionText() || '—';
+    $('#summaryDesc').textContent = $('#description').value || '—';
+    $('#getQuestion').textContent = '重置答案';
+    $('#infoHint').textContent = '重置答案会清空已选答案，登记信息不会改变。';
+    $('#quizSection').style.display = 'block';
+    setStep(2);
+    renderQuestions(questionData);
+    $('#quizSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function collectAnswers() {
+    var answers = [];
+    $$('#questionContainer .q-block[data-qtype="1"]').forEach(function (block) {
+      var check = $$('.option-checkbox', block).map(function (box) { return box.checked; });
+      answers.push({ id: Number(block.dataset.qid), type: 1, answer: JSON.stringify(check) });
+    });
+    $$('#questionContainer .q-block[data-qtype="2"]').forEach(function (block) {
+      var blank = $$('.blank-answer', block).map(function (input) { return input.value; });
+      answers.push({ id: Number(block.dataset.qid), type: 2, answer: JSON.stringify(blank) });
+    });
+    $$('#questionContainer .q-block[data-qtype="3"]').forEach(function (block) {
+      var textarea = $('.text-answer', block);
+      answers.push({ id: Number(block.dataset.qid), type: 3, answer: textarea ? textarea.value : '' });
+    });
+    return answers;
+  }
+
+  function submitAnswers(payload) {
+    var button = $('#putQuestion');
+    var oldText = button.textContent;
+    submitting = true;
+    button.disabled = true;
+    button.textContent = '提交中…';
+    setStep(3);
+    UI.toast('提交中，请稍等几秒');
+
+    return postJson('/api/answer/putQuestion', payload).then(function (res) {
+      setTimeout(function () {
+        UI.openModal({
+          title: '提交成功',
+          html: '<p style="margin:0;white-space:pre-line;color:var(--text-2)">' +
+            UI.esc(res.msg || '提交成功') + '</p>',
+          okText: '完成',
+          onOk: function () { location.reload(); }
+        });
+      }, 40);
+    }).catch(function (e) {
+      setStep(2);
+      if (!e.unauthorized) UI.toast(e.message || '操作失败', 'bad');
+      button.disabled = false;
+      button.textContent = oldText;
+      submitting = false;
+    });
+  }
+
+  // 已申请过的页面只有状态卡片，没有表单需要初始化
+  if (!$('#questionForm')) return;
+
+  // ---- 地区三级联动 ----
+  var province = $('#provinceSelect');
+  var city = $('#citySelect');
+  var district = $('#districtSelect');
+
+  fillRegion(province, { level: 1 }, '请选择省份').catch(function (e) {
+    if (e.unauthorized) return;
+    province.innerHTML = '<option value="">数据加载失败</option>';
+    UI.toast('省份数据加载失败', 'bad');
+  });
+
+  province.addEventListener('change', function () {
+    clearCode();
+    resetSelect(city, '请选择');
+    resetSelect(district, '请选择区县');
+    if (!province.value) return;
+    fillRegion(city, { parentCode: province.value }, '请选择').catch(function (e) {
+      if (!e.unauthorized) UI.toast('区域数据加载失败', 'bad');
+    });
+  });
+
+  city.addEventListener('change', function () {
+    clearCode();
+    resetSelect(district, '请选择区县');
+    if (!city.value) return;
+    fillRegion(district, { parentCode: city.value }, '请选择').catch(function (e) {
+      if (!e.unauthorized) UI.toast('区域数据加载失败', 'bad');
+    });
+  });
+
+  district.addEventListener('change', function () {
+    $('#code').value = district.value || '';
+    hideError();
+  });
+
+  // ---- 打开 / 重置问卷 ----
+  $('#getQuestion').addEventListener('click', function () {
+    var button = $('#getQuestion');
+    if (quizOpen) {
+      renderQuestions(questionData);
+      UI.toast('已重置答案', 'ok');
+      return;
+    }
+
+    hideError();
+    var code = $('#code').value;
+    var description = $('#description').value;
+
+    if (!code) {
+      showError('请选择地址');
+      province.focus();
+      return;
+    }
+    if (!description.trim()) {
+      showError('请输入你的来由');
+      $('#description').focus();
+      return;
+    }
+
+    var oldText = button.textContent;
+    button.disabled = true;
+    button.textContent = '正在打开…';
+
+    postJson('/api/answer/getQuestion', { code: code, description: description }).then(function (res) {
+      questionData = res.data;
+      quizOpen = true;
+      enterQuiz();
+    }).catch(function (e) {
+      if (!e.unauthorized) showError(e.message || '操作失败');
+    }).then(function () {
+      button.disabled = false;
+      if (!quizOpen) button.textContent = oldText;
+    });
+  });
+
+  // ---- 选项 / 填空 / 文本输入进度 ----
+  $('#questionContainer').addEventListener('change', function (e) {
+    var box = e.target.closest ? e.target.closest('.option-checkbox') : null;
+    if (box) {
+      var label = box.closest('.q-option');
+      if (label) label.classList.toggle('is-checked', box.checked);
+    }
+    updateProgress();
+  });
+  $('#questionContainer').addEventListener('input', function (e) {
+    if (e.target.classList.contains('blank-answer') || e.target.classList.contains('text-answer')) {
+      updateProgress();
+    }
+  });
+
+  // ---- 提交 ----
+  $('#questionForm').addEventListener('submit', function (e) { e.preventDefault(); });
+
+  $('#putQuestion').addEventListener('click', function () {
+    if (submitting) return;
+    var payload = collectAnswers();
+    var missing = countMissing();
+    var tip = missing > 0
+      ? '还有 ' + missing + ' 道题未作答，提交后无法补答。'
+      : '全部 ' + payload.length + ' 道题已作答。';
+
+    UI.openModal({
+      title: '确认提交答案？',
+      html: '<p style="margin:0 0 8px;color:var(--text-2)">一经提交将无法更改。</p>' +
+        '<p class="hint" style="margin:0">' + UI.esc(tip) + '</p>',
+      okText: '确定提交',
+      onOk: function () { return submitAnswers(payload); }
+    });
+  });
+})();
 </script>
-
 </body>
 </html>

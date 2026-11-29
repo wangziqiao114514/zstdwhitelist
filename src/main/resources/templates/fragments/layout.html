@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · 白名单管理'">白名单管理</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<aside th:fragment="side(active)" class="side">
+  <div class="brand">
+    <div class="brand-mark">M</div>
+    <div>
+      <div class="brand-name">WhiteList</div>
+      <div class="brand-sub">Minecraft 白名单管理</div>
+    </div>
+  </div>
+
+  <a class="nav-item" th:classappend="${active == 'welcome'} ? ' active'" th:href="@{/admin/welcome}"><span class="ico">◈</span>概览</a>
+  <a class="nav-item" th:classappend="${active == 'application'} ? ' active'" th:href="@{/admin/application}"><span class="ico">◍</span>申请管理</a>
+  <a class="nav-item" th:classappend="${active == 'questions'} ? ' active'" th:href="@{/admin/questions}"><span class="ico">◫</span>题目管理</a>
+  <a class="nav-item" th:classappend="${active == 'answers'} ? ' active'" th:href="@{/admin/answers}"><span class="ico">◎</span>答题评审</a>
+  <a class="nav-item" th:classappend="${active == 'add'} ? ' active'" th:href="@{/admin/add}"><span class="ico">＋</span>添加管理员</a>
+
+  <div class="side-foot">
+    <a th:href="@{/admin/logout}" style="color:#9ea3c9">退出登录</a>
+  </div>
+</aside>
+
+</body>
+</html>
